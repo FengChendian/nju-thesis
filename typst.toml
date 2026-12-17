@@ -1,0 +1,11 @@
+[package]
+name = "nju-thesis"
+version = "0.3.0"
+entrypoint = "lib.typ"
+compiler = "0.15.0"
+description = "南京大学博士学位论文模板"
+exclude = ["/docs/**", "/scripts/**", "/tmp/**", "/output/**", "/.build/**"]
+
+[template]
+path = "template"
+entrypoint = "main.typ"
