@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.3.0": thesis-figure
+#import "@local/nju-thesis:0.3.1": thesis-figure
 
 = 研究方法
 

@@ -11,6 +11,42 @@
   )[#align(center)[#value]]
 }
 
+// 题目按实际栏宽换行，标签对齐首行，每行各画一条等宽底线。
+#let title-field(title, row-gap) = context {
+  let width = 80mm
+  let available = width - 2mm
+  let inset-bottom = 1.2mm
+  let leading = row-gap + inset-bottom
+  set par(justify: false, leading: leading)
+  // 短题目沿用封面的疏排字距，长题目按正常字距排版。
+  let spaced = spaced-text(title)
+  let body = if measure(spaced).width <= available { spaced } else { text(title) }
+  let title-box(w) = box(width: w, inset: (bottom: inset-bottom), body)
+  let value = title-box(available)
+  // 末行过短时尝试均分两行，保留 Typst 对标点和英文单词的断行规则。
+  let natural = measure(body).width
+  if available < natural and natural < 1.5 * available {
+    let balanced = title-box(natural / 2 + 0.5em)
+    if measure(balanced).height <= measure(value).height {
+      value = balanced
+    }
+  }
+  let pitch = measure([国]).height + leading
+  let rows = calc.round((measure(value).height + row-gap) / pitch)
+  grid(
+    columns: (32mm, 88mm),
+    column-gutter: 2mm,
+    align: (right + top, center + top),
+    pad(top: inset-bottom / 2, bold-text(spaced-text("论文题目"))),
+    block(width: width, {
+      for i in range(int(rows)) {
+        place(bottom + center, dy: -i * pitch, line(length: width, stroke: 0.6pt))
+      }
+      value
+    }),
+  )
+}
+
 // 国家图书馆版博士论文封面。
 #let cover(
   student-id: none,
@@ -66,10 +102,11 @@
     align(center)[
       #set text(font: config.fonts.kai, size: 16pt)
       #set par(leading: 0.8em)
+      #let row-gap = 5mm
       #grid(
         columns: 1fr,
-        row-gutter: 5mm,
-        field-line(config.fonts.kai, "论文题目", config.info.title, value-width: 88mm, rule-width: 80mm),
+        row-gutter: row-gap,
+        title-field(config.info.title, row-gap),
         field-line(config.fonts.kai, "作者姓名", config.info.author, value-width: 88mm, rule-width: 80mm),
         field-line(config.fonts.kai, "专业名称", config.info.major, value-width: 88mm, rule-width: 80mm),
         field-line(config.fonts.kai, "研究方向", research, value-width: 88mm, rule-width: 80mm),
