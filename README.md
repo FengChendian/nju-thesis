@@ -8,12 +8,12 @@
 
 ```powershell
 ./scripts/install-local.ps1
-typst init @local/nju-thesis:0.3.2 ../my-thesis
+typst init @local/nju-thesis:0.5.1 ../my-thesis
 Set-Location ../my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.3.2/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.5.1/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -31,7 +31,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.3.1
+./scripts/uninstall-local.ps1 -Version 0.5.0
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +43,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.3.2": thesis, main-matter
+#import "@local/nju-thesis:0.5.1": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -88,7 +88,7 @@ typst compile main.typ
 | 参数 | 默认值 | 含义 |
 | --- | --- | --- |
 | `fonts` | `(:)` | 按字体组覆盖默认值，未知组名报错 |
-| `twoside` | `false` | 为 `true` 时正文和附录起始部分从物理奇数页开始 |
+| `twoside` | `true` | 正文和附录另起右页（物理奇数页），单面草稿可设为 `false`。打印时需另选双面打印，详见[页面设置](docs/format.md#页面设置与印刷) |
 | `anonymous` | `false` | 匿名送审，优先于以下四个页面开关 |
 | `include-cover` | `true` | 是否输出调用处的 `cover(...)` |
 | `include-defense` | `true` | 是否输出调用处的 `defense(...)` |
@@ -110,7 +110,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.3.2": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.5.1": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -208,6 +208,8 @@ typst compile main.typ
 
 ### 字体
 
+章、节标题的字号、行距、段距和编号示例见[论文标题格式基本要求](docs/heading-format.md)。
+
 ```typst
 fonts: (
   body: ("Times New Roman", "SimSun"),
@@ -219,10 +221,10 @@ fonts: (
 | --- | --- | --- |
 | `latin` | `"Times New Roman"` | 独立英文信息栏 |
 | `body` | Times New Roman、SimSun | 正文 |
-| `song` | Times New Roman、SimSun | 宋体信息、页眉页脚、目录 |
-| `hei` | Times New Roman、SimHei | 标题 |
+| `song` | Times New Roman、SimSun | 宋体信息、页眉页脚、目录、表格及表题 |
+| `hei` | Arial、SimHei | 标题 |
 | `kai` | Times New Roman、KaiTi | 楷体信息栏 |
-| `fang` | Times New Roman、FangSong | 图表题 |
+| `fang` | Times New Roman、FangSong | 图题 |
 | `cover-title` | Times New Roman、STZhongsong | 封面“博士学位论文” |
 
 修改 `latin` 不会自动重写其他字体数组；每个字体组可单独覆盖。
@@ -232,7 +234,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.3.2": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.5.1": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -243,7 +245,22 @@ fonts: (
 
 `thesis-figure(body, title: none, content: none, caption: none, ..args)` 增加标题与补充说明的组合，其余参数转交内置 `figure`。提供 `title` 时优先使用 `title` 与 `content`，否则使用 `caption`。普通图表仍可直接使用 Typst 内置 `figure`。
 
-`three-line-table(columns: auto, header: (), rows: (), align: auto)` 返回三线表内容；配合内置 `figure(..., kind: table)` 生成表题，见附录示例。
+`three-line-table` 绘制顶线、栏目线和底线（1.5、1、1.5 磅）。用 `figure` 包裹并指定 `kind: table` 和表题，模板会按章编号。将完整表头放入 `header`，跨页时自动重复表头并生成续题，附表清单只列一次。
+
+```typst
+#figure(
+  three-line-table(
+    columns: 2,
+    header: ([样品], [电阻 R / Ω]),
+    rows: ([A], [120], [B], [145]),
+    source: [模拟数据。],
+  ),
+  kind: table,
+  caption: [20 °C 下两种样品的电阻],
+) <tbl:resistance>
+```
+
+`source` 可省略。填写时只写来源内容，模板在末页表下左对齐排印“资料来源：”及其内容。单元格默认上下、左右居中。长说明可用 `table.cell(align: left + horizon)[#set par(justify: true); 说明文字]`，并为该列指定宽度。必要时可在 `rows` 中加入 `table.hline` 辅助线。复杂表格可自行使用原生 `table` 并设置线条和续页格式。详见[表格规范](docs/format.md#表格)。
 
 ## 项目结构与开发
 
@@ -278,11 +295,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.3.1` 更新到 `0.3.2`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.5.0` 更新到 `0.5.1`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.3.1
+./scripts/uninstall-local.ps1 -Version 0.5.0
 ./scripts/install-local.ps1
 ```
 
@@ -299,23 +316,3 @@ try {
 检查始终使用隔离目录，不安装到系统包目录。无论成功或失败，都会主动卸载临时包并删除本次 `.build/check-*/`；`.build/` 为空时也会删除。需要排查问题时可使用 `-KeepBuild` 保留本次文件，临时包仍会卸载。
 
 `.build/` 是可删除的构建目录；删除后，使用开发包目录编译前需重新安装。`output/pdf/thesis.pdf` 是保留的最新预览，不会被检查脚本清除。
-
-## 从旧版本迁移
-
-- `0.3.2` 调整封面长题目的断行方式，优先排满首行，后续各行居中，减少首行两侧留白。
-
-- `0.3.1` 修复封面长题目换行。继续使用 `title` 填写完整题目，封面会自动换行并逐行居中加下划线，“论文题目”与首行对齐。
-
-- `0.3.0` 新增匿名送审开关。已有项目请同步更新主文件和各章的包导入。升级包不会自动替换已有论文中的示例文字和图片，沿用旧版校徽时请用新版同名图片替换。
-
-- `0.2.0` 将封面等页面改为独立调用：在初始化后按顺序添加 `cover(...)`、`defense(...)`、`title-page(...)`、`declaration(...)`。
-- 学号、学校代码、分类号、密级、UDC、研究方向和 Logo 移入 `cover(...)`；答辩日期、主席、评阅人移入 `defense(...)`（参数名为 `date`、`chair`、`reviewers`）；学院和实验室移入 `title-page(...)`。
-- 中文摘要的年级移到 `abstract-zh(grade: ...)`，英文专业移到 `abstract-en(major: ...)`；固定页面之后、摘要之前添加一次 `#show: front-matter`。
-
-- 删除独立的论文信息构造调用，将信息字段直接写入 `thesis.with(...)`；不再使用 `metadata` 参数和 `thesis-info`。
-- 将摘要从初始化参数移到 `#abstract-zh[...]` / `#abstract-en[...]`，关键词放到对应摘要函数中。
-- 将目录和图表清单改为 `#contents(...)`、`#list-of-figures()`、`#list-of-tables()`；不需要的部分省略调用。
-- 在目录 / 清单之后、第一章之前添加一次 `#show: main-matter`。
-- 删除 `bibliography-file`、`bibliography-style`、`appendices` 和 `acknowledgements` 初始化参数，在结论之后按所需顺序调用 `references(...)`、`appendices[...]` 和 `acknowledgements[...]`。
-- `doc/example/thesis.typ` 迁至 `template/main.typ`，规范文件迁至 `docs/references/`。
-- 自定义 `figure` 改为 `thesis-figure`；内置 `figure` 不受影响。章节通过 `@local/nju-thesis:0.3.2` 导入公开组件。

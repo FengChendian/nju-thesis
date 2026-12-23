@@ -56,7 +56,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.3.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.5.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -65,6 +65,29 @@ function Invoke-TemplateChecks {
   supervisor: "Test supervisor",
   date: datetime(year: 2000, month: 1, day: 1),
 '@
+        # 用真实分页验证续题、表头和表号。表题、表头中的标记应在每页各出现一次。
+        ($preamble + ", three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+= 测试
+#figure(
+  three-line-table(
+    columns: (100pt, 120pt),
+    header: ([样品#metadata("head")], [温度 T / °C]),
+    rows: range(82).map(i => (str(i), [20])).flatten(),
+    source: [模拟数据。],
+  ),
+  kind: table,
+  caption: [样品温度#metadata("title")],
+)
+'@) | Set-Content -Encoding utf8 continued-table.typ
+        $facts = & typst eval '(query(figure.where(kind: table)).len(), query(metadata.where(value: "head")).map(it => it.location().page()), query(metadata.where(value: "title")).map(it => it.location().page()))' --in continued-table.typ @packageArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Continued table query failed.' }
+        $tableCount, $heads, $titles = $facts | ConvertFrom-Json
+        if ($tableCount -ne 1 -or $heads.Count -lt 3 -or ($heads -join ',') -ne ($titles -join ',') -or ($heads -join ',') -ne (1..$heads.Count -join ',')) {
+            throw "Continued table numbering, caption or header regression: $facts"
+        }
+
         # 独立检查封面每行题目都有底线，且下一页仍从第 2 页开始。
         foreach ($title in @('短题目', '基于机器学习的图像识别与分类方法研究', '基于过渡金属氧化物忆阻器的物理计算及应用研究')) {
             $info = $paperInfo.Replace('Test thesis', $title)
@@ -100,7 +123,24 @@ function Invoke-TemplateChecks {
 
         # 调用依然保留时，全局编译开关应跳过对应页面。
         $mainSource = Get-Content -Raw -LiteralPath main.typ
-        $defaultMainPage = $chapters[0].physical
+        if ($chapters[0].physical % 2 -ne 1 -or $chapters[4].physical % 2 -ne 1) {
+            throw 'Main matter and appendix must start on physical odd pages by default.'
+        }
+        $marks = & typst eval 'query(<nju-running-title>).map(it => it.location().page())' --in main.typ @packageArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Running title query failed.' }
+        $markPages = @($marks | ConvertFrom-Json)
+        if ($markPages.Count -ne 5 + $chapters.Count -or $markPages[0] -ne 5) {
+            throw 'Expected running titles starting at the Chinese abstract.'
+        }
+        for ($i = 0; $i -lt $chapters.Count; $i++) {
+            if ($markPages[5 + $i] -ne $chapters[$i].physical) { throw 'Running title on wrong chapter page.' }
+        }
+        # 单面模式下逐页验证开关，避免自动补页抵消被移除的页面。
+        $mainSource = $mainSource.Replace('twoside: true', 'twoside: false')
+        $mainSource | Set-Content -Encoding utf8 singleside.typ
+        $defaultMainPage = & typst eval 'query(heading).first().location().page()' --in singleside.typ @packageArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Single-sided page query failed.' }
+        $defaultMainPage = [int]$defaultMainPage
         # 校徽在 Windows 上可能附带下载来源路径。检查包内和初始化后的副本。
         if ($env:OS -eq 'Windows_NT') {
             $installed = Join-Path $packagePath "local/$packageName/$packageVersion"
@@ -163,14 +203,6 @@ A citation @knuth1984.
 '@) | Set-Content -Encoding utf8 custom-paths.typ
         & typst compile custom-paths.typ custom-paths.pdf @packageArgs
         if ($LASTEXITCODE -ne 0) { throw 'User-project logo, CSL, or bibliography path failed.' }
-
-        $mainSource.Replace('twoside: false', 'twoside: true') | Set-Content -Encoding utf8 twoside.typ
-        & typst compile twoside.typ twoside.pdf @packageArgs
-        if ($LASTEXITCODE -ne 0) { throw 'Two-sided compilation failed.' }
-        $oddPages = & typst eval 'query(heading.where(level: 1)).map(it => it.location().page())' --in twoside.typ @packageArgs
-        if ($LASTEXITCODE -ne 0) { throw 'Two-sided page query failed.' }
-        $physicalPages = $oddPages | ConvertFrom-Json
-        if ($physicalPages[0] % 2 -ne 1 -or $physicalPages[4] % 2 -ne 1) { throw 'Main matter and appendix must start on physical odd pages.' }
 
         # 后置内容的顺序取决于调用位置，不由 thesis 固定。
         $reordered = $minimal + @'

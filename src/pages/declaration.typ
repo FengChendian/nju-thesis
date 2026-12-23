@@ -1,6 +1,6 @@
 #import "../context.typ": get-config
 
-#import "../utils.typ": format-date, check-date
+#import "../utils.typ": format-date, check-date, section-title
 
 // 声明正文采用学校示例表述，可按学院最新通知整体替换。
 #let declaration(
@@ -15,12 +15,7 @@
     check-date(date, name: "声明日期")
     assert(type(originality) == content, message: "声明 originality 必须是内容。")
     pad(x: 11mm)[
-      #v(-1mm)
-      #align(center)[
-        #set text(font: config.fonts.hei, size: 16pt, weight: "bold")
-        南京大学学位论文原创性声明
-      ]
-      #v(8mm)
+      #section-title(config)[南京大学学位论文原创性声明]
       #set text(font: config.fonts.fang, size: 14pt)
       #set par(leading: 1.58em, spacing: 1.58em)
       #originality

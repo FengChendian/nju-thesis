@@ -70,49 +70,38 @@
   )
 }
 
-// 无编号的大标题用于摘要、目录等前置页面。
-#let section-title(config, title, font: auto) = {
-  let selected-font = if font == auto { config.fonts.hei } else { font }
-  align(center)[
-    #set text(font: selected-font, size: 18pt, weight: "bold")
-    #set par(first-line-indent: 0pt)
-    #title
+// 用固定行框计算基线间距。段前后留白放入块内，避免页首丢失或相邻段距合并。
+#let section-title(config, title, level: 1, prefix: none) = {
+  let chapter = level == 1
+  let size = (16pt, 14pt, 13pt, 12pt).at(calc.min(level, 4) - 1)
+  let above = if level <= 2 { 24pt } else { 12pt }
+  let below = if chapter { 18pt } else { 6pt }
+  let half-leading = if chapter { 0pt } else { (20pt - size) / 2 }
+  block(
+    width: 100%, spacing: 0pt, breakable: false, sticky: true,
+    inset: (top: above + half-leading, bottom: below + half-leading),
+  )[
+    #set align(if chapter { center } else { left })
+    #set text(font: config.fonts.hei, size: size, weight: "regular",
+      top-edge: 0.85em, bottom-edge: -0.15em)
+    #set par(first-line-indent: 0pt, justify: false, leading: 2 * half-leading)
+    #if prefix != none {
+      prefix
+      h(1em)
+    }#title
   ]
 }
 
-// 统一绘制正文、附录及后置部分的标题，保留目录所需的原标题元素。
+// 标记实际起始页，供页眉查找本页或最近一页的标题。
+#let running-title(title) = [#metadata(title) <nju-running-title>]
+
+// 保留原生标题的目录、书签与计数器行为。
 #let render-heading(config, it) = {
   if it.level == 1 {
     pagebreak(weak: true)
     reset-chapter-counters()
-    v(15pt)
-    align(center)[
-      #set text(font: config.fonts.hei, size: 18pt, weight: "bold")
-      #set par(first-line-indent: 0pt, leading: 0.95em)
-      #block(above: 0pt, below: 37pt)[
-        #if it.numbering != none {
-          counter(heading).display(it.numbering)
-          h(0.75em)
-        }
-        #it.body
-      ]
-    ]
-  } else {
-    let size = if it.level == 2 { 15pt } else { 12pt }
-    let above = if it.level == 2 { 32pt } else { 31pt }
-    let below = if it.level == 2 { 33pt } else { 32pt }
-    let alignment = if it.level == 2 { center } else { left }
-    align(alignment)[
-      #block(above: above, below: below)[
-        #set text(font: config.fonts.hei, size: size, weight: "bold")
-        #set par(first-line-indent: 0pt, leading: 0.95em)
-        #if it.numbering != none {
-          counter(heading).display(it.numbering)
-          h(0.6em)
-        }
-        #it.body
-      ]
-    ]
+    running-title(it.body)
   }
+  let prefix = if it.numbering != none { counter(heading).display(it.numbering) }
+  section-title(config, it.body, level: it.level, prefix: prefix)
 }
-

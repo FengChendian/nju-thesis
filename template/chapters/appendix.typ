@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.3.2": three-line-table
+#import "@local/nju-thesis:0.5.1": three-line-table
 
 = 补充实验记录
 
@@ -11,9 +11,9 @@ $ y = k x + b $ <eq:appendix>
 #figure(
   three-line-table(
     columns: 2,
-    header: ([参数], [数值]),
-    rows: ([$k$], [1.0], [$b$], [0.0]),
+    header: ([无量纲参数], [数值]),
+    rows: ([斜率 k], [1.0], [截距 b], [0.0]),
   ),
-  caption: [附录参数表],
+  caption: [线性模型的无量纲参数],
   kind: table,
 ) <tbl:appendix-parameters>

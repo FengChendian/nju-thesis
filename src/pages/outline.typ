@@ -1,5 +1,5 @@
 #import "../numbering.typ": thesis-part
-#import "../utils.typ": section-title, spaced-text
+#import "../utils.typ": running-title, section-title, spaced-text
 
 #let contents-number-width = 15mm
 #let contents-number-gap = 6pt
@@ -35,8 +35,8 @@
 
 // 目录标题不进入目录本身，章标题 14pt，其余级别 12pt。
 #let contents-page(config, depth: 3) = {
+  running-title[目录]
   section-title(config, spaced-text("目录", gap: 1em))
-  v(8mm)
   set par(first-line-indent: 0pt, leading: 1.26em)
   show outline.entry: it => {
     set text(
@@ -79,8 +79,8 @@
 }
 
 #let figures-page(config) = {
+  running-title[插图清单]
   section-title(config)[插图清单]
-  v(8mm)
   set par(first-line-indent: 0pt, leading: 0.8em)
   set text(font: config.fonts.song, size: 12pt)
   show outline.entry: it => figure-outline-entry(it)
@@ -89,8 +89,8 @@
 }
 
 #let tables-page(config) = {
+  running-title[附表清单]
   section-title(config)[附表清单]
-  v(8mm)
   set par(first-line-indent: 0pt, leading: 0.8em)
   set text(font: config.fonts.song, size: 12pt)
   show outline.entry: it => figure-outline-entry(it)

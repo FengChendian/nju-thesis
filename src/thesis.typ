@@ -15,7 +15,7 @@
   author-en: "",
   supervisor-en: "",
   fonts: (:),
-  twoside: false,
+  twoside: true,
   anonymous: false,
   include-cover: true,
   include-defense: true,

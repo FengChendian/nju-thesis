@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.3.2": thesis-figure
+#import "@local/nju-thesis:0.5.1": thesis-figure, three-line-table
 
 = 研究方法
 
@@ -41,47 +41,35 @@
 
 == 表格
 
-@tbl:results 演示三线表，表题位于表上方。下面的示例直接使用 Typst 内置的 `table`，通过三条 `table.hline` 分别绘制顶线、栏目线和底线。
+@tbl:results 在表头标明了量的名称、符号和单位。表题放在表格上方，资料来源放在末页表格下方。
 
-#thesis-figure(
-  table(
+#figure(
+  three-line-table(
     columns: 3,
-    align: (left, center, center),
-    stroke: none,
-    inset: (x: 6pt, y: 5pt),
-    table.hline(stroke: 1pt),
-    [样品], [条件], [结果],
-    table.hline(stroke: 0.6pt),
-    [A], [条件一], [0.123],
-    [B], [条件二], [0.456],
-    table.hline(stroke: 1pt),
+    header: ([样品], [温度 T / °C], [电阻 R / Ω]),
+    rows: ([A], [20], [120], [B], [20], [145]),
+    source: [教学示例，数据为模拟值。],
   ),
-  caption: [实验结果示例],
   kind: table,
+  caption: [相同温度下两种样品的电阻],
 ) <tbl:results>
 
 上述三线表的完整源码如下：
 
 ```typst
-#thesis-figure(
-  table(
+#figure(
+  three-line-table(
     columns: 3,
-    align: (left, center, center),
-    stroke: none,
-    inset: (x: 6pt, y: 5pt),
-    table.hline(stroke: 1pt),
-    [样品], [条件], [结果],
-    table.hline(stroke: 0.6pt),
-    [A], [条件一], [0.123],
-    [B], [条件二], [0.456],
-    table.hline(stroke: 1pt),
+    header: ([样品], [温度 T / °C], [电阻 R / Ω]),
+    rows: ([A], [20], [120], [B], [20], [145]),
+    source: [教学示例，数据为模拟值。],
   ),
-  caption: [实验结果示例],
   kind: table,
+  caption: [相同温度下两种样品的电阻],
 ) <tbl:results>
 ```
 
-模板也提供 `three-line-table` 辅助函数，适合快速创建结构相同的三线表；附录中的@tbl:appendix-parameters 展示了该函数的用法。
+跨页时，模板自动重复表头并在表序前加“续”字。附录中的@tbl:appendix-parameters 展示了附录表号的写法。
 
 == 数学公式
 

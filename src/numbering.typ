@@ -24,11 +24,11 @@
   [(#chapter-item-number(n))]
 }
 
-// 正文一级标题显示“第 1 章”，下级标题显示“1.1”。
+// 正文一级标题显示“第1章”，下级标题显示“1.1”。
 #let chapter-numbering(..numbers) = {
   let values = numbers.pos()
   if values.len() == 1 {
-    [第 #numbering("1", ..values) 章]
+    [第#numbering("1", ..values)章]
   } else {
     numbering("1.1", ..values)
   }

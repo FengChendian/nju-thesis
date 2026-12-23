@@ -1,6 +1,5 @@
 // 在安装本地包后直接编译：typst compile main.typ
-#import "@local/nju-thesis:0.3.2": thesis, cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
-
+#import "@local/nju-thesis:0.5.1": *
 #show: thesis.with(
   title: "基于××的××研究",
   title-en: "Research on ×× Based on ××",
@@ -11,7 +10,7 @@
   supervisor-en: "Prof. Example",
   date: "20XX 年 X 月 X 日",
   // fonts: (kai: ("Times New Roman", "KaiTi")),
-  twoside: false,
+  twoside: true,
   anonymous: false, // 匿名送审时设为 true，并自行检查正文和引用等内容。
   include-cover: true,
 )
