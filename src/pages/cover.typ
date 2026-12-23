@@ -17,18 +17,18 @@
   let available = width - 2mm
   let inset-bottom = 1.2mm
   let leading = row-gap + inset-bottom
-  set par(justify: false, leading: leading)
-  // 短题目沿用封面的疏排字距，长题目按正常字距排版。
+  // 首行按栏宽尽量排满，余下文字在下一行居中。
+  set par(justify: false, leading: leading, linebreaks: "simple")
+  let title-box(body) = box(width: available, inset: (bottom: inset-bottom), body)
   let spaced = spaced-text(title)
-  let body = if measure(spaced).width <= available { spaced } else { text(title) }
-  let title-box(w) = box(width: w, inset: (bottom: inset-bottom), body)
-  let value = title-box(available)
-  // 末行过短时尝试均分两行，保留 Typst 对标点和英文单词的断行规则。
-  let natural = measure(body).width
-  if available < natural and natural < 1.5 * available {
-    let balanced = title-box(natural / 2 + 0.5em)
-    if measure(balanced).height <= measure(value).height {
-      value = balanced
+  let value = title-box(text(title))
+  if measure(spaced).width <= available {
+    value = title-box(spaced)
+  } else if measure(text(title)).width > available {
+    // 长题目略加字距，若会多占一行则保留原字距。
+    let tracked = title-box(text(tracking: 0.08em, title))
+    if measure(tracked).height <= measure(value).height {
+      value = tracked
     }
   }
   let pitch = measure([国]).height + leading

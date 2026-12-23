@@ -8,12 +8,12 @@
 
 ```powershell
 ./scripts/install-local.ps1
-typst init @local/nju-thesis:0.3.1 ../my-thesis
+typst init @local/nju-thesis:0.3.2 ../my-thesis
 Set-Location ../my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.3.1/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.3.2/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -31,7 +31,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.3.0
+./scripts/uninstall-local.ps1 -Version 0.3.1
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +43,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.3.1": thesis, main-matter
+#import "@local/nju-thesis:0.3.2": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -110,7 +110,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.3.1": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.3.2": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -232,7 +232,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.3.1": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.3.2": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -278,11 +278,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.3.0` 更新到 `0.3.1`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.3.1` 更新到 `0.3.2`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.3.0
+./scripts/uninstall-local.ps1 -Version 0.3.1
 ./scripts/install-local.ps1
 ```
 
@@ -302,6 +302,8 @@ try {
 
 ## 从旧版本迁移
 
+- `0.3.2` 调整封面长题目的断行方式，优先排满首行，后续各行居中，减少首行两侧留白。
+
 - `0.3.1` 修复封面长题目换行。继续使用 `title` 填写完整题目，封面会自动换行并逐行居中加下划线，“论文题目”与首行对齐。
 
 - `0.3.0` 新增匿名送审开关。已有项目请同步更新主文件和各章的包导入。升级包不会自动替换已有论文中的示例文字和图片，沿用旧版校徽时请用新版同名图片替换。
@@ -316,4 +318,4 @@ try {
 - 在目录 / 清单之后、第一章之前添加一次 `#show: main-matter`。
 - 删除 `bibliography-file`、`bibliography-style`、`appendices` 和 `acknowledgements` 初始化参数，在结论之后按所需顺序调用 `references(...)`、`appendices[...]` 和 `acknowledgements[...]`。
 - `doc/example/thesis.typ` 迁至 `template/main.typ`，规范文件迁至 `docs/references/`。
-- 自定义 `figure` 改为 `thesis-figure`；内置 `figure` 不受影响。章节通过 `@local/nju-thesis:0.3.1` 导入公开组件。
+- 自定义 `figure` 改为 `thesis-figure`；内置 `figure` 不受影响。章节通过 `@local/nju-thesis:0.3.2` 导入公开组件。

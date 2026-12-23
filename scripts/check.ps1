@@ -56,7 +56,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.3.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.3.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -66,17 +66,22 @@ function Invoke-TemplateChecks {
   date: datetime(year: 2000, month: 1, day: 1),
 '@
         # 独立检查封面每行题目都有底线，且下一页仍从第 2 页开始。
-        foreach ($title in @('短题目', '基于过渡金属氧化物忆阻器的物理计算及应用研究')) {
+        foreach ($title in @('短题目', '基于机器学习的图像识别与分类方法研究', '基于过渡金属氧化物忆阻器的物理计算及应用研究')) {
             $info = $paperInfo.Replace('Test thesis', $title)
             ($preamble + "`n#show: thesis.with(`n" + $info + @'
 )
 #show line: it => { metadata("rule"); it }
+#show regex("[基与]"): it => { it; metadata("marker") }
 #cover(student-id: "001")
 = After cover
 '@) | Set-Content -Encoding utf8 cover-title.typ
-            $facts = & typst eval '(query(metadata.where(value: "rule")).len(), query(heading).first().location().page())' --in cover-title.typ @packageArgs
+            $facts = & typst eval '(query(metadata.where(value: "rule")).len(), query(heading).first().location().page(), query(metadata.where(value: "marker")).map(it => it.location().position().y))' --in cover-title.typ @packageArgs
             if ($LASTEXITCODE -ne 0) { throw 'Cover title query failed.' }
-            $rules, $afterCover = $facts | ConvertFrom-Json
+            $rules, $afterCover, $markers = $facts | ConvertFrom-Json
+            # 第 1 字和第 12 字应在同一行，避免重新均分两行造成大块留白。
+            if ($title.Contains('图像识别') -and ($markers.Count -ne 2 -or $markers[0] -ne $markers[1])) {
+                throw "Cover title first line is too short: $title"
+            }
             $expected = if ($title -eq '短题目') { 1 } else { 2 }
             if ($rules -ne $expected -or $afterCover -ne 2) { throw "Cover title layout regression: $title" }
         }
