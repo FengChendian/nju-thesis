@@ -1,6 +1,6 @@
 [package]
 name = "nju-thesis"
-version = "0.5.1"
+version = "0.5.2"
 entrypoint = "lib.typ"
 compiler = "0.15.0"
 description = "南京大学博士学位论文模板"

@@ -6,7 +6,9 @@
 
 #let distribute-prefix(prefix) = {
   let value = prefix.children.map(child => if child.has("text") { child.text } else { "" }).join()
-  box(width: contents-number-width)[#value.clusters().join(h(1fr))]
+  // “第十一章”等较长章号需要超过默认的三字宽度。
+  let width = calc.max(contents-number-width, measure(prefix).width)
+  box(width: width)[#value.clusters().join(h(1fr))]
 }
 
 // 一级编号分散对齐，二级编号右端对齐；三级编号从二级标题文字的起点开始左对齐。

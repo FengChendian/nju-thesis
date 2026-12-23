@@ -46,6 +46,10 @@ function Invoke-TemplateChecks {
         if ($chapters.Count -ne 6 -or $chapters[0].page -ne 1 -or $chapters[2].counters[0] -ne 3 -or $chapters[3].numbered -or $chapters[4].counters[0] -ne 1 -or -not $chapters[4].numbered -or $chapters[5].numbered) {
             throw 'Chapter, appendix, or back-matter numbering regression.'
         }
+        $labels = & typst eval '{ let fmt = query(heading).first().numbering; let chapter(n) = fmt(n).children.map(i => i.text).join(); (chapter(1), chapter(10), chapter(11), fmt(2, 1)) }' --in main.typ @packageArgs
+        if ($LASTEXITCODE -ne 0 -or (($labels | ConvertFrom-Json) -join ',') -ne '第一章,第十章,第十一章,2.1') {
+            throw "Chapter or section label regression: $labels"
+        }
         foreach ($chapter in $chapters) {
             if (($chapter.page - $chapters[0].page) -ne ($chapter.physical - $chapters[0].physical)) {
                 throw 'Page numbering is not continuous after the main matter starts.'
@@ -56,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.5.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.5.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
