@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.5.3": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.5.11": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -69,6 +69,130 @@ function Invoke-TemplateChecks {
   supervisor: "Test supervisor",
   date: datetime(year: 2000, month: 1, day: 1),
 '@
+        # 在行内标记基线，扣除基线到行框顶端的距离，测量实际段距（磅）。
+        ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+#let mark(level, gap) = [#metadata((level, gap)) <spacing-test>]
+= 章#mark(1, 24)标题
+== 一级#mark(2, 24)节标题
+=== 二级#mark(3, 12)节标题
+==== 三级#mark(4, 12)节标题
+正#mark(0, 6)文
+
+换#mark(0, 0)段
+
+== 一级#mark(2, 24)节标题
+正#mark(0, 6)文
+
+=== 二级#mark(3, 12)节标题
+正#mark(0, 6)文
+
+==== 三级#mark(4, 12)节标题
+正#mark(0, 6)文
+
+= 另#mark(1, 24)一章
+正#mark(0, 18)文
+
+#appendices[
+  = 附#mark(1, 24)录
+  == 一级#mark(2, 24)节标题
+  正#mark(0, 6)文
+]
+'@) | Set-Content -Encoding utf8 spacing.typ
+        # 过滤页眉中的章名。第 0 级是正文，正文和节标题均使用完整的 20pt 行框。
+        $spacingCheck = @'
+{
+  let marks = query(<spacing-test>).filter(m => m.location().position().y >= 30mm)
+  assert.eq(marks.len(), 17)
+  let bottom = 0
+  let baselines = marks.map(m => m.location().position().y.pt())
+  for (i, word) in ((1, 44.76), (2, 31.92), (3, 32.04), (4, 25.95), (5, 20.04), (6, 44.04), (7, 25.92)) {
+    assert(calc.abs(baselines.at(i) - baselines.at(i - 1) - word) < 0.2)
+  }
+  for m in marks {
+    let (level, expected) = m.value
+    let offset = if level == 1 { 16.13 } else { 16.1 }
+    let top = (m.location().position().y - 30mm).pt() - offset
+    if level == 1 { bottom = 0 }
+    assert(calc.abs(top - bottom - expected) < 0.05)
+    bottom = top + if level == 1 { 20.76 } else { 20 }
+  }
+}
+'@
+        & typst eval $spacingCheck --in spacing.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Heading or paragraph spacing regression.' }
+
+        # Word 16（无文档网格）独立对照。用模拟文献和排版标记测量，避免读取实现内部的行框参数。
+        1..101 | ForEach-Object { "@book{book$_,title={文献$_},author={张三},publisher={出版社},year={2000}}" } | Set-Content -Encoding utf8 word.bib
+        ($preamble + ", front-matter, three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show line: it => { metadata("rule"); it }
+#show regex("[张①②]"): it => { metadata(it.text); it }
+#show regex("\]"): it => { it; metadata("end"); box(width: 0pt)[] }
+#show: front-matter
+#abstract-zh[摘要。#footnote[甲#metadata("note")乙\ 丙#metadata("note")丁]第二注。#footnote[下一条。]]
+#show: main-matter
+= #("名" * 44)长#metadata("last")章
+正文首段。#footnote[正文注释。]
+#figure(
+  three-line-table(columns: (140pt,), rows: ([甲#metadata("cell")乙\ 丙#metadata("cell")丁
+
+    戊#metadata("cell")己],), source: [来#metadata("src")源\ 末#metadata("src")行]),
+  kind: table, caption: [表#metadata("cap")题\ 续#metadata("cap")行])
+== 节#metadata("post")标题
+正文
+#figure(three-line-table(columns: 1, rows: ([数据],), source: [末#metadata("after")行]),
+  kind: table, caption: [来源后接正文])
+正#metadata("after")文
+= 手动#metadata("wrap")断行\ 第二#metadata("wrap")行
+正文
+= #("名" * 92)长#metadata("last")章
+正文
+#for i in range(1,102) { cite(label("book" + str(i))) }
+#references(path("word.bib"))
+'@) | Set-Content -Encoding utf8 word.typ
+        $wordCheck = @'
+{
+  let pos(key) = query(metadata.where(value: key)).map(m => m.location().position())
+  // 直接对照 Word 的基线间距，允许 PDF 导出的舍入误差。
+  let near(a, b) = assert(calc.abs(a - b) < 0.2pt, message: repr((a, b)))
+  let step(key, n: 1) = pos(key).at(n).y - pos(key).at(n - 1).y
+  near(step("note"), 11.7pt)
+  near(pos("note").first().x - 26mm, 13.5pt + 9pt)
+  assert.eq(pos("①").map(p => p.page), (1, 1, 3, 3))
+  assert.eq(pos("②").map(p => p.page), (1, 1))
+  near(step("cap"), 14.28pt)
+  near(step("cell"), 14.31pt)
+  near(step("cell", n: 2), 17.28pt)
+  near(step("src"), 13.68pt)
+  near(pos("post").first().y - pos("src").last().y, 43.08pt)
+  // 来源后接正文比接节标题少 12pt，防止只删除来源段后而未将它移到表外。
+  near(step("after"), 43.08pt - 12pt)
+  near(step("wrap"), 20.76pt)
+  let heads = pos("last").filter(p => p.y < 30mm)
+  assert.eq(heads.len(), 2)
+  for head in heads {
+    let rule = pos("rule").find(p => p.page == head.page)
+    near(head.y, 20mm + 10.5pt * 1.85)
+    assert(head.y + 10.5pt * 0.15 < rule.y and rule.y + 0.375pt < 30mm)
+  }
+  // 序号右缘到作者至少留一个西文空格，三位数也保持 21pt 悬挂缩进。
+  let authors = pos("张")
+  assert.eq(authors.len(), 101)
+  let ends = pos("end").filter(p => p.page >= authors.first().page and p.x < 26mm + 30pt)
+  assert.eq(ends.len(), authors.len())
+  for (author, end) in authors.zip(ends) {
+    near(author.x - 26mm, 21pt)
+    assert(end.x + 2.6pt <= author.x)
+  }
+  near(ends.first().y, 160.70pt)
+  near(ends.at(1).y - ends.first().y, 16pt + 3pt)
+}
+'@
+        & typst eval $wordCheck --in word.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Word line height, header, footnote, table or bibliography regression.' }
+
         # 用真实分页验证续题、表头和表号。表题、表头中的标记应在每页各出现一次。
         ($preamble + ", three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
 )
@@ -139,6 +263,52 @@ function Invoke-TemplateChecks {
         for ($i = 0; $i -lt $chapters.Count; $i++) {
             if ($markPages[5 + $i] -ne $chapters[$i].physical) { throw 'Running title on wrong chapter page.' }
         }
+        # 测量实际排版的位置和字号。分区标记在无页眉的页面上也会存在。
+        $pageProbe = @'
+#show line: it => { metadata("rule"); it }
+#show regex("南京大学博士学位论文|首页用纸|目录|绪论|研究背景与意义|技术路线|参考文献|补充实验记录|致谢"): it => context { metadata((it.text, text.size)); it }
+'@
+        ($pageProbe + "`n" + $mainSource) | Set-Content -Encoding utf8 page-layout.typ
+        $pageCheck = @'
+{
+  let positions(value) = query(metadata.where(value: value)).map(m => m.location().position())
+  let parts = query(<nju-running-title>).map(m => m.location().page())
+  let forms = positions(("首页用纸", 18pt))
+  assert.eq(forms.map(p => p.page), parts.slice(0, 2))
+  // 默认楷体字形上沿距纸顶约 30.36 mm，对应基线 101.09 pt。
+  for p in forms { assert(calc.abs(p.y - 101.09pt) < 0.05pt) }
+  // 标题须连续匹配，防止两字间再次插入空格或水平间距。
+  assert(positions(("目录", 16pt)).any(p => p.page == parts.at(2)))
+  // 在目录页检查章、节、子节和后置部分，避免把正文标题的字号计入。
+  for entry in ("绪论", "研究背景与意义", "技术路线", "参考文献", "补充实验记录", "致谢") {
+    assert(positions((entry, 12pt)).any(p => parts.at(2) <= p.page and p.page < parts.at(3)), message: entry)
+  }
+  let rules = positions("rule").filter(p => p.y < 30mm)
+  let chapters = query(heading.where(level: 1)).map(h => h.location().page())
+  // 页眉横线从中文摘要开始，含双面排版的补页。示例致谢占一页。
+  assert.eq(rules.map(p => p.page), range(parts.first(), chapters.last() + 1))
+  let headers(title) = positions((title, 10.5pt)).filter(p => p.y < 30mm).map(p => p.page)
+  let front = range(parts.first(), chapters.first())
+  let main = range(chapters.first(), chapters.at(3))
+  assert.eq(headers("南京大学博士学位论文"), front + main.filter(calc.even))
+  // 直接检查页眉使用的章标题，避免在测量长标题时插入额外标记。
+  let marks = query(<nju-running-title>)
+  let heads = query(heading.where(level: 1))
+  for (i, chapter) in heads.slice(0, 3).enumerate() {
+    let mark = marks.find(m => m.location().page() == chapter.location().page())
+    assert.eq(mark.value, (chapter.numbering)(i + 1) + h(1em) + chapter.body)
+  }
+  assert.eq(headers("绪论"), (chapters.first(),))
+  for (i, title) in ("参考文献", "补充实验记录", "致谢").enumerate() {
+    let start = chapters.at(3 + i)
+    let end = chapters.at(4 + i, default: chapters.last() + 1)
+    assert.eq(headers(title), range(start, end))
+  }
+}
+'@
+        & typst eval $pageCheck --in page-layout.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Abstract form, contents layout or running header regression.' }
+
         # 单面模式下逐页验证开关，避免自动补页抵消被移除的页面。
         $mainSource = $mainSource.Replace('twoside: true', 'twoside: false')
         $mainSource | Set-Content -Encoding utf8 singleside.typ

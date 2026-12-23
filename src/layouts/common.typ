@@ -1,22 +1,45 @@
 #import "../numbering.typ": thesis-part, appendix-numbering, chapter-item-number, chapter-numbering, equation-number
 #import "../utils.typ": render-heading
-#import "../theme.typ": body-leading, page-margin, header-edge, footer-edge
+#import "../theme.typ": body-leading, page-margin, header-edge, footer-edge, fixed-line, single-line
 
 // 以物理页判断左右，避免罗马页码与正文页码重置影响奇偶性。
-#let page-header(config) = context {
+#let page-header(config, part) = context {
   let physical = here().page()
   let title = [南京大学博士学位论文]
-  if calc.odd(physical) {
+  if part != "front" and (part != "main" or calc.odd(physical)) {
     let titles = query(<nju-running-title>).filter(it => it.location().page() <= physical)
-    if titles.len() > 0 { title = titles.last().value }
+    if titles.len() > 0 and thesis-part.at(titles.last().location()) == part {
+      title = titles.last().value
+    }
   }
   set text(font: config.fonts.song, size: 10.5pt, top-edge: 0.85em, bottom-edge: -0.15em)
-  set par(first-line-indent: 0pt, leading: 0pt)
-  block(width: 100%, height: page-margin.top - header-edge)[
-    #align(top + center, title)
-    // 字底到横线约留三分之一字高。
-    #place(top, dy: 1.25em, line(length: 100%, stroke: 0.75pt))
-  ]
+  set par(first-line-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
+  set align(center)
+  // 标题中的手工折行只用于正文。页眉按版心重新换行，横线跟随排好的文字。
+  show linebreak: it => h(0pt)
+  let band = page-margin.top - header-edge
+  layout(area => {
+    let gap = 0.25em.to-absolute()
+    let stroke = 0.75pt
+    let limit = band - gap - stroke
+    let width = area.width
+    let lines = block(width: width, title)
+    // 超出页眉高度时先放宽排版宽度，再等高收窄到版心，保留完整章名。
+    if measure(lines).height > limit {
+      let wide = calc.max(width, measure(title).width)
+      let narrow = width
+      for _ in range(10) {
+        let mid = (narrow + wide) / 2
+        if measure(block(width: mid, title)).height <= limit { wide = mid } else { narrow = mid }
+      }
+      lines = scale(x: width / wide * 100%, y: 100%, reflow: true, block(width: wide, title))
+    }
+    block(width: 100%, height: band, align(top + center, {
+      lines
+      v(gap)
+      line(length: 100%, stroke: stroke)
+    }))
+  })
 }
 
 #let page-footer(config, number-format) = {
@@ -34,15 +57,12 @@
   numbering("①", n - first)
 }
 
-// 正文与附录共享图表、公式及标题样式。
-#let numbered-style(config, body) = {
-  // 12pt 行框加 8pt 行间空白；段间用相同空白，不额外增加段距。
-  set text(top-edge: 0.85em, bottom-edge: -0.15em)
-  set par(leading: 8pt, spacing: 8pt)
+// 摘要、正文和后置部分共用同一组脚注规则。
+#let note-style(config, body) = {
   set footnote(numbering: page-note-number)
   // 分隔线下单独留白，连续两条注释间不加段距。
   set footnote.entry(gap: 0pt, separator: block(inset: (bottom: 5pt), line(length: 30%, stroke: 0.05em)))
-  show footnote.entry: set text(font: config.fonts.body, size: 9pt, top-edge: 0.85em, bottom-edge: -0.15em)
+  show footnote.entry: set text(font: config.fonts.body, size: 9pt, ..single-line())
   show footnote.entry: set par(first-line-indent: 0pt, justify: true, leading: 0pt, spacing: 0pt)
   // 仅重排页底条目。圈号占一字，栏距半字，续行与注释首字对齐。
   show footnote.entry: it => context {
@@ -54,6 +74,13 @@
       it.note.body,
     )
   }
+  body
+}
+
+// 正文与附录共享图表、公式及标题样式。
+#let numbered-style(config, body) = {
+  set text(..fixed-line(20pt))
+  set par(leading: 0pt, spacing: 0pt)
   // 非段落内容保留原有字体边界和行距。
   let standalone = selector(figure).or(raw.where(block: true), math.equation.where(block: true))
   show standalone: set text(top-edge: "cap-height", bottom-edge: "baseline")
@@ -65,10 +92,16 @@
   show figure.where(kind: image): set figure(supplement: [图])
   let tables = figure.where(kind: table)
   show tables: set figure(supplement: [表], gap: 6pt)
-  show tables: set block(above: 12pt, below: 0pt, breakable: true)
+  show tables: set block(above: 12pt, breakable: true)
+  // 资料来源属于表尾，但它的段后距须参与表外相邻块的合并。
+  show tables: it => context {
+    let has-source = query(metadata.where(value: ("nju-table-source", it.location()))).len() > 0
+    set block(below: if has-source { 12pt } else { 0pt })
+    it
+  }
   show tables: set figure.caption(position: top, separator: h(1em))
   let table-content = selector(table).or(tables)
-  show table-content: set text(font: config.fonts.song, size: 11pt, top-edge: 0.85em, bottom-edge: -0.15em)
+  show table-content: set text(font: config.fonts.song, size: 11pt, ..single-line())
   show table-content: set par(first-line-indent: 0pt, leading: 0pt, spacing: 0pt, justify: false)
   show figure.caption.where(kind: table): set text(font: config.fonts.song, size: 11pt, weight: "regular")
   // 页底放不下表头时，首题也应随表头移到下一页。
@@ -82,7 +115,7 @@
     it.body
   })
   set table(align: center + horizon, inset: (x: 6pt, y: 3pt))
-  show table.cell: set par(spacing: 6pt)
+  show table.cell: set par(spacing: 3pt)
   set math.equation(numbering: equation-number)
   show heading: it => render-heading(config, it)
   body
@@ -98,7 +131,7 @@
     margin: page-margin,
     header-ascent: 0mm,
     footer-descent: 0mm,
-    header: page-header(config),
+    header: page-header(config, "front"),
     footer: page-footer(config, "I"),
   )
   show heading: it => render-heading(config, it)
@@ -110,13 +143,13 @@
   counter(page).update(1)
   counter(heading).update(0)
   thesis-part.update("main")
-  // 正文改用阿拉伯数字页脚，纸张、页边距和页眉页脚位置不变。
+  // 正文奇数页显示章名，页脚改用阿拉伯数字。
   set page(
     binding: left,
     margin: page-margin,
     header-ascent: 0mm,
     footer-descent: 0mm,
-    header: page-header(config),
+    header: page-header(config, "main"),
     footer: page-footer(config, "1"),
   )
   set heading(numbering: chapter-numbering)
@@ -125,6 +158,7 @@
 }
 
 #let appendix-layout(config, body) = {
+  set page(header: page-header(config, "appendix"))
   pagebreak(weak: true, to: if config.twoside { "odd" } else { none })
   counter(heading).update(0)
   thesis-part.update("appendix")
@@ -135,6 +169,7 @@
 
 // 致谢、参考文献等与正文连续使用阿拉伯页码，但一级标题不编号。
 #let back-layout(config, body) = {
+  set page(header: page-header(config, "back"))
   pagebreak(weak: true)
   thesis-part.update("back")
   set heading(numbering: none)

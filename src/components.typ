@@ -16,8 +16,10 @@
     let key = ("nju-table-source", if owner != none { owner.location() })
     metadata(key)
     let last = query(metadata.where(value: key)).last(default: none)
-    let content = block(inset: (top: 6pt, bottom: 12pt))[
+    // 表尾只负责与表底线之间的留白。来源段后距归外层表格，与下一段合并。
+    let content = block(inset: (top: 6pt))[
       #set text(size: 10.5pt)
+      #set par(spacing: 12pt)
       资料来源：#source
     ]
     if last == none or here().page() == last.location().page() { content } else { hide(content) }

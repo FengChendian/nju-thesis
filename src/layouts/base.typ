@@ -1,5 +1,6 @@
 #import "@preview/cuti:0.4.0": show-cn-fakebold
 #import "../theme.typ": body-size, body-leading, fixed-page-margin
+#import "common.typ": note-style
 
 // 文档基础样式。leading 还包含字体自身行高，不能按 1.95 - 1 计算。
 // 对照原 PDF 的行坐标，12pt 宋体的 1.95 倍行距校准为 leading = 1.26em。
@@ -21,6 +22,7 @@
   )
   // 默认中文字体没有 Bold 字重，由 cuti 生成伪粗体；西文保留字体自身的 Bold。
   show: show-cn-fakebold
+  show: note-style.with(config)
   set par(
     justify: true,
     leading: body-leading,

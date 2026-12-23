@@ -8,12 +8,12 @@
 
 ```powershell
 ./scripts/install-local.ps1
-typst init @local/nju-thesis:0.5.3 ../my-thesis
+typst init @local/nju-thesis:0.5.11 ../my-thesis
 Set-Location ../my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.5.3/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.5.11/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -31,7 +31,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.5.2
+./scripts/uninstall-local.ps1 -Version 0.5.10
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +43,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.5.3": thesis, main-matter
+#import "@local/nju-thesis:0.5.11": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -110,7 +110,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.5.3": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.5.11": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -208,7 +208,11 @@ typst compile main.typ
 
 ### 字体
 
-章、节标题的字号、行距、段距和编号示例见[论文标题格式基本要求](docs/heading-format.md)。
+章、节标题连续出现时，段后与下一段段前取较大值。例如章标题直接接 2.1 时，段距为 24 磅。各级标题的字号、行距、段距和编号示例见[论文格式基本要求](docs/format.md#各级标题)。
+
+Word 的单倍行距随字体变化。模板按默认宋体、黑体和 Times New Roman 的实测值设置行框。正文与节标题固定 20 磅，参考文献固定 16 磅。更换字体或使用文档网格时，请重新核对换行和段落衔接效果。
+
+长章名在页眉中自动换行，横线位于末行下方。超过两行时，页眉中的章名会水平收窄。参考文献序号过宽时只收窄序号，作者与续行仍对齐在左边界内 21 磅处。
 
 ```typst
 fonts: (
@@ -234,7 +238,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.5.3": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.5.11": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -295,11 +299,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.5.2` 更新到 `0.5.3`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.5.10` 更新到 `0.5.11`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.5.2
+./scripts/uninstall-local.ps1 -Version 0.5.10
 ./scripts/install-local.ps1
 ```
 

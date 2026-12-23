@@ -16,6 +16,26 @@
 #let footer-edge = 17.5mm
 #let fixed-page-margin = (top: 35mm, bottom: 40mm, left: 28mm, right: 28mm)
 
+// 直接设置完整行框，基线以上为 top-edge，以下为负的 bottom-edge。
+// Word 16 关闭文档网格时，固定 20pt 的基线距行顶约 16.1pt，
+// 固定 16pt 约 12.9pt。使用同一基线比例，避免在每组相邻样式间修正距离。
+#let fixed-line(height) = {
+  let baseline = height * 0.805
+  (top-edge: baseline, bottom-edge: baseline - height)
+}
+
+// 默认宋体、黑体的 Word 单倍行距约为 1.297em。字体上升部占 220/256，
+// 额外行高在字框上下均分。纯西文 Times New Roman 用自身的上升部、行隙和下降部。
+#let single-line(latin: false) = {
+  if latin {
+    (top-edge: (1825 + 87) / 2048 * 1em, bottom-edge: -443 / 2048 * 1em)
+  } else {
+    let height = 1.297em
+    let baseline = 220 / 256 * 1em + (height - 1em) / 2
+    (top-edge: baseline, bottom-edge: baseline - height)
+  }
+}
+
 #let make-fonts(fonts) = {
   assert(type(fonts) == dictionary, message: "fonts 必须是字体配置字典。")
   for (key, value) in fonts {

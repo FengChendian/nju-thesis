@@ -22,8 +22,11 @@
   }
   align(center)[
     #set text(font: config.fonts.kai, size: 18pt, top-edge: 0.85em)
-    #underline(offset: 5.5pt, stroke: 0.5pt)[
-      #underline(offset: 3pt, stroke: 0.5pt)[#bold-text[#title]]
+    // 对齐样本的字形上沿（距纸顶约 30.36 mm），保持下方信息栏原位。
+    #move(dy: 0.75pt)[
+      #underline(offset: 5.5pt, stroke: 0.5pt)[
+        #underline(offset: 3pt, stroke: 0.5pt)[#bold-text[#title]]
+      ]
     ]
   ]
 }
@@ -119,7 +122,7 @@
       ruled-cell(config.fonts.latin, config.info.supervisor-en),
     )
   }
-  section-title(config)[Abstract]
+  section-title(config, latin: true)[Abstract]
   set text(font: config.fonts.latin, size: 12pt)
   set par(justify: true, leading: 1.26em, first-line-indent: (amount: 2em, all: true))
   body

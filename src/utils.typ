@@ -1,4 +1,5 @@
-#import "numbering.typ": reset-chapter-counters
+#import "numbering.typ": reset-chapter-counters, thesis-part
+#import "theme.typ": fixed-line, single-line
 // 共享提交日期和页面专用日期使用相同校验。
 #let check-date(value, name: "date") = {
   assert(type(value) in (str, datetime), message: name + " 必须是日期字符串或 datetime。")
@@ -70,21 +71,23 @@
   )
 }
 
-// 用固定行框计算基线间距。段前后留白放入块内，避免页首丢失或相邻段距合并。
-#let section-title(config, title, level: 1, prefix: none) = {
+// 相邻块的 below 和 above 取较大值。章标题另起页，用内边距保留页首段前距。
+#let section-title(config, title, level: 1, prefix: none, latin: false) = {
   let chapter = level == 1
   let size = (16pt, 14pt, 13pt, 12pt).at(calc.min(level, 4) - 1)
   let above = if level <= 2 { 24pt } else { 12pt }
   let below = if chapter { 18pt } else { 6pt }
-  let half-leading = if chapter { 0pt } else { (20pt - size) / 2 }
+  let edges = if chapter { single-line(latin: latin) } else { fixed-line(20pt) }
   block(
-    width: 100%, spacing: 0pt, breakable: false, sticky: true,
-    inset: (top: above + half-leading, bottom: below + half-leading),
+    width: 100%, breakable: false, sticky: true,
+    above: if chapter { 0pt } else { above },
+    below: below,
+    inset: (top: if chapter { above } else { 0pt }),
   )[
     #set align(if chapter { center } else { left })
-    #set text(font: config.fonts.hei, size: size, weight: "regular",
-      top-edge: 0.85em, bottom-edge: -0.15em)
-    #set par(first-line-indent: 0pt, justify: false, leading: 2 * half-leading)
+    #set text(font: if latin { config.fonts.latin } else { config.fonts.hei },
+      size: size, weight: "regular", ..edges)
+    #set par(first-line-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
     #if prefix != none {
       prefix
       h(1em)
@@ -100,7 +103,14 @@
   if it.level == 1 {
     pagebreak(weak: true)
     reset-chapter-counters()
-    running-title(it.body)
+    // 在章标题处取号，避免跨页后读到节号或下一章的编号。
+    context {
+      let title = it.body
+      if it.numbering != none and thesis-part.get() == "main" {
+        title = numbering(it.numbering, ..counter(heading).get()) + h(1em) + title
+      }
+      running-title(title)
+    }
   }
   let prefix = if it.numbering != none { counter(heading).display(it.numbering) }
   section-title(config, it.body, level: it.level, prefix: prefix)

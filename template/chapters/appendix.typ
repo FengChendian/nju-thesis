@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.5.3": three-line-table
+#import "@local/nju-thesis:0.5.11": three-line-table
 
 = 补充实验记录
 

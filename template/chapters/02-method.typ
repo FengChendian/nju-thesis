@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.5.3": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.5.11": thesis-figure, three-line-table
 
 = 研究方法
 
