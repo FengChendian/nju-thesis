@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.5.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.5.3": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",

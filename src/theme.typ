@@ -2,7 +2,7 @@
 #let default-fonts = (
   latin: "Times New Roman",
   body: ("Times New Roman", "SimSun"),
-  hei: ("Arial", "SimHei"),
+  hei: ("Times New Roman", "SimHei"),
   kai: ("Times New Roman", "KaiTi"),
   fang: ("Times New Roman", "FangSong"),
   song: ("Times New Roman", "SimSun"),
