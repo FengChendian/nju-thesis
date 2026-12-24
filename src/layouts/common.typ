@@ -78,7 +78,7 @@
 }
 
 // 正文与附录共享图表、公式及标题样式。
-#let numbered-style(config, body) = {
+#let numbered-style(config, body, heading-style: (:)) = {
   set text(..fixed-line(20pt))
   set par(leading: 0pt, spacing: 0pt)
   // 非段落内容保留原有字体边界和行距。
@@ -117,7 +117,7 @@
   set table(align: center + horizon, inset: (x: 6pt, y: 3pt))
   show table.cell: set par(spacing: 3pt)
   set math.equation(numbering: equation-number)
-  show heading: it => render-heading(config, it)
+  show heading: it => render-heading(config, it, ..heading-style)
   body
 }
 
@@ -153,7 +153,7 @@
     footer: page-footer(config, "1"),
   )
   set heading(numbering: chapter-numbering)
-  show: numbered-style.with(config)
+  show: numbered-style.with(config, heading-style: (font: config.fonts.body, weight: "bold"))
   body
 }
 

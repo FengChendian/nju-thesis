@@ -47,7 +47,7 @@ function Invoke-TemplateChecks {
             throw 'Chapter, appendix, or back-matter numbering regression.'
         }
         $labels = & typst eval '{ let fmt = query(heading).first().numbering; let chapter(n) = fmt(n).children.map(i => i.text).join(); (chapter(1), chapter(10), chapter(11), fmt(2, 1)) }' --in main.typ @packageArgs
-        if ($LASTEXITCODE -ne 0 -or (($labels | ConvertFrom-Json) -join ',') -ne '第一章,第十章,第十一章,2.1') {
+        if ($LASTEXITCODE -ne 0 -or (($labels | ConvertFrom-Json) -join ',') -ne '第1章,第10章,第11章,2.1') {
             throw "Chapter or section label regression: $labels"
         }
         foreach ($chapter in $chapters) {
@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.5.11": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.5.13": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -73,7 +73,7 @@ function Invoke-TemplateChecks {
         ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
 )
 #show: main-matter
-#let mark(level, gap) = [#metadata((level, gap)) <spacing-test>]
+#let mark(level, gap) = context [#metadata((level, gap, text.font, text.weight)) <spacing-test>]
 = 章#mark(1, 24)标题
 == 一级#mark(2, 24)节标题
 === 二级#mark(3, 12)节标题
@@ -111,7 +111,11 @@ function Invoke-TemplateChecks {
     assert(calc.abs(baselines.at(i) - baselines.at(i - 1) - word) < 0.2)
   }
   for m in marks {
-    let (level, expected) = m.value
+    let (level, expected, font, weight) = m.value
+    if m.location().page() <= 2 {
+      assert.eq(font, ("times new roman", "simsun"))
+      assert.eq(weight, if level == 0 { "regular" } else { "bold" })
+    }
     let offset = if level == 1 { 16.13 } else { 16.1 }
     let top = (m.location().position().y - 30mm).pt() - offset
     if level == 1 { bottom = 0 }

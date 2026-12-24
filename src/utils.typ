@@ -72,7 +72,7 @@
 }
 
 // 相邻块的 below 和 above 取较大值。章标题另起页，用内边距保留页首段前距。
-#let section-title(config, title, level: 1, prefix: none, latin: false) = {
+#let section-title(config, title, level: 1, prefix: none, latin: false, font: auto, weight: "regular") = {
   let chapter = level == 1
   let size = (16pt, 14pt, 13pt, 12pt).at(calc.min(level, 4) - 1)
   let above = if level <= 2 { 24pt } else { 12pt }
@@ -85,8 +85,8 @@
     inset: (top: if chapter { above } else { 0pt }),
   )[
     #set align(if chapter { center } else { left })
-    #set text(font: if latin { config.fonts.latin } else { config.fonts.hei },
-      size: size, weight: "regular", ..edges)
+    #set text(font: if latin { config.fonts.latin } else if font == auto { config.fonts.hei } else { font },
+      size: size, weight: weight, ..edges)
     #set par(first-line-indent: 0pt, justify: false, leading: 0pt, spacing: 0pt)
     #if prefix != none {
       prefix
@@ -99,7 +99,7 @@
 #let running-title(title) = [#metadata(title) <nju-running-title>]
 
 // 保留原生标题的目录、书签与计数器行为。
-#let render-heading(config, it) = {
+#let render-heading(config, it, ..style) = {
   if it.level == 1 {
     pagebreak(weak: true)
     reset-chapter-counters()
@@ -113,5 +113,5 @@
     }
   }
   let prefix = if it.numbering != none { counter(heading).display(it.numbering) }
-  section-title(config, it.body, level: it.level, prefix: prefix)
+  section-title(config, it.body, level: it.level, prefix: prefix, ..style)
 }
