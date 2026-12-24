@@ -6,7 +6,7 @@
 
 #let distribute-prefix(prefix) = {
   let value = prefix.children.map(child => if child.has("text") { child.text } else { "" }).join()
-  // “第11章”等较长章号需要超过默认的三字宽度。
+  // “第十一章”等较长章号需要超过默认的三字宽度。
   let width = calc.max(contents-number-width, measure(prefix).width)
   box(width: width)[#value.clusters().join(h(1fr))]
 }

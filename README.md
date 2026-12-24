@@ -8,12 +8,12 @@
 
 ```powershell
 ./scripts/install-local.ps1
-typst init @local/nju-thesis:0.5.13 ../my-thesis
+typst init @local/nju-thesis:0.6.2 ../my-thesis
 Set-Location ../my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.5.13/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.6.2/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -31,7 +31,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.5.12
+./scripts/uninstall-local.ps1 -Version 0.6.1
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +43,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.5.13": thesis, main-matter
+#import "@local/nju-thesis:0.6.2": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -110,7 +110,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.5.13": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.6.2": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -174,7 +174,7 @@ typst compile main.typ
 
 示例顺序为：封面 → 答辩页 → 题名页 → 声明 → 中文摘要 → 英文摘要 → 目录 / 清单 → 正文 → 参考文献 → 附录 → 致谢。摘要和后置部分也可直接在内容块里撰写，无须单独建文件；后置部分的输出顺序完全由调用位置决定。
 
-封面至声明不编页码；摘要与目录使用大写罗马数字；正文从 1 开始，参考文献、附录和致谢继续使用阿拉伯页码。每章单独起页，章序号写作“第1章”“第10章”等，节、图、表和公式编号使用阿拉伯数字（如“1.1”）。章标题和各级节标题（含序号）均加粗，与正文共用字体设置，中文默认使用宋体，英文和数字使用 Times New Roman。附录的章、图表及公式编号使用 A、A.1 等前缀。
+封面至声明不编页码；摘要与目录使用大写罗马数字；正文从 1 开始，参考文献、附录和致谢继续使用阿拉伯页码。每章单独起页，章标题、目录和奇数页页眉中的章序号写作“第一章”“第十章”“第十一章”等，节、图、表和公式编号使用阿拉伯数字（如“1.1”）。章标题和各级节标题（含序号）均加粗，与正文共用字体设置，中文默认使用宋体，英文和数字使用 Times New Roman。附录的章、图表及公式编号使用 A、A.1 等前缀。
 
 ### 页面专用配置
 
@@ -238,7 +238,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.5.13": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.6.2": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -299,11 +299,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.5.12` 更新到 `0.5.13`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.6.1` 更新到 `0.6.2`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.5.12
+./scripts/uninstall-local.ps1 -Version 0.6.1
 ./scripts/install-local.ps1
 ```
 

@@ -153,6 +153,8 @@
     footer: page-footer(config, "1"),
   )
   set heading(numbering: chapter-numbering)
+  // 章号已含“章”字，引用时省去默认的“小节”前缀。
+  show heading.where(level: 1, numbering: chapter-numbering): set heading(supplement: none)
   show: numbered-style.with(config, heading-style: (font: config.fonts.body, weight: "bold"))
   body
 }

@@ -46,8 +46,8 @@ function Invoke-TemplateChecks {
         if ($chapters.Count -ne 6 -or $chapters[0].page -ne 1 -or $chapters[2].counters[0] -ne 3 -or $chapters[3].numbered -or $chapters[4].counters[0] -ne 1 -or -not $chapters[4].numbered -or $chapters[5].numbered) {
             throw 'Chapter, appendix, or back-matter numbering regression.'
         }
-        $labels = & typst eval '{ let fmt = query(heading).first().numbering; let chapter(n) = fmt(n).children.map(i => i.text).join(); (chapter(1), chapter(10), chapter(11), fmt(2, 1)) }' --in main.typ @packageArgs
-        if ($LASTEXITCODE -ne 0 -or (($labels | ConvertFrom-Json) -join ',') -ne '第1章,第10章,第11章,2.1') {
+        $labels = & typst eval '{ let fmt = query(heading).first().numbering; let chapter(n) = fmt(n).children.map(i => i.text).join(); (chapter(1), chapter(10), chapter(11), chapter(21), fmt(2, 1), fmt(11, 2, 3)) }' --in main.typ @packageArgs
+        if ($LASTEXITCODE -ne 0 -or (($labels | ConvertFrom-Json) -join ',') -ne '第一章,第十章,第十一章,第二十一章,2.1,11.2.3') {
             throw "Chapter or section label regression: $labels"
         }
         foreach ($chapter in $chapters) {
@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.5.13": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.6.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -301,7 +301,10 @@ function Invoke-TemplateChecks {
   for (i, chapter) in heads.slice(0, 3).enumerate() {
     let mark = marks.find(m => m.location().page() == chapter.location().page())
     assert.eq(mark.value, (chapter.numbering)(i + 1) + h(1em) + chapter.body)
+    assert.eq(chapter.supplement, [])
   }
+  assert.ne(query(heading.where(level: 2)).first().supplement, [])
+  assert.ne(heads.at(4).supplement, [])
   assert.eq(headers("绪论"), (chapters.first(),))
   for (i, title) in ("参考文献", "补充实验记录", "致谢").enumerate() {
     let start = chapters.at(3 + i)
