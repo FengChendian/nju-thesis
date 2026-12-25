@@ -1,37 +1,31 @@
-#import "../numbering.typ": thesis-part
+#import "../numbering.typ": thesis-part, chapter-numbering, appendix-numbering
 #import "../utils.typ": running-title, section-title
 
-#let contents-number-width = 15mm
+#let contents-size = 12pt
+#let min-number-width = 3 * contents-size
 #let contents-number-gap = 6pt
 
-#let distribute-prefix(prefix) = {
+// 附录保留原有的分散对齐。
+#let appendix-prefix(prefix) = {
   let value = prefix.children.map(child => if child.has("text") { child.text } else { "" }).join()
-  // “第十一章”等较长章号需要超过默认的三字宽度。
-  let width = calc.max(contents-number-width, measure(prefix).width)
+  let width = calc.max(min-number-width, measure(prefix).width)
   box(width: width)[#value.clusters().join(h(1fr))]
 }
 
-// 一级编号分散对齐，二级编号右端对齐；三级编号从二级标题文字的起点开始左对齐。
-// 无编号一级标题顶格，与分散对齐后的“第”字对齐。
-#let contents-entry(it) = context {
+// 章号保持自然字距，章号与节号右端对齐，三级编号从二级标题文字的起点开始。
+#let contents-entry(it, number-width) = context {
   let prefix = it.prefix()
-  let entry = if it.level == 1 and prefix == none {
-    it.indented(none, it.inner(), gap: contents-number-gap)
+  let label = if it.level == 2 {
+    box(width: number-width, align(right, prefix))
+  } else if prefix == none {
+    none
+  } else if it.level == 1 {
+    let body = if it.element.numbering == appendix-numbering { appendix-prefix(prefix) } else { prefix }
+    box(width: number-width, align(right, body))
   } else {
-    it.indented(
-      if it.level == 1 {
-        distribute-prefix(prefix)
-      } else if it.level == 2 {
-        box(width: contents-number-width, align(right, prefix))
-      } else if prefix == none {
-        none
-      } else {
-        box(prefix)
-      },
-      it.inner(),
-      gap: contents-number-gap,
-    )
+    box(prefix)
   }
+  let entry = it.indented(label, it.inner(), gap: contents-number-gap)
   link(it.element.location(), entry)
 }
 
@@ -40,13 +34,16 @@
   running-title[目录]
   section-title(config)[目录]
   set par(first-line-indent: 0pt, leading: 1.26em)
+  set text(font: config.fonts.song, size: contents-size)
+  // “第十一章”等长章号需要更宽的编号栏，各级条目共用同一栏宽。
+  let chapters = query(heading.where(level: 1, outlined: true, numbering: chapter-numbering))
+  let number-width = chapters.fold(min-number-width, (width, chapter) => {
+    let n = counter(heading).at(chapter.location()).first()
+    calc.max(width, measure(text(weight: "bold", chapter-numbering(n))).width)
+  })
   show outline.entry: it => {
-    set text(
-      font: config.fonts.song,
-      size: 12pt,
-      weight: if it.level == 1 { "bold" } else { "regular" },
-    )
-    contents-entry(it)
+    set text(weight: if it.level == 1 { "bold" } else { "regular" })
+    contents-entry(it, number-width)
   }
   outline(
     title: none,
@@ -54,7 +51,7 @@
     indent: n => if n < 2 {
       0pt
     } else {
-      contents-number-width + contents-number-gap + (n - 2) * 2em
+      number-width + contents-number-gap + (n - 2) * 2em
     },
   )
   pagebreak()

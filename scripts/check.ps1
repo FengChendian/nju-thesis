@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.6.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.6.4": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -69,6 +69,47 @@ function Invoke-TemplateChecks {
   supervisor: "Test supervisor",
   date: datetime(year: 2000, month: 1, day: 1),
 '@
+        # 仅在目录内标记章号各字及标题起点，分别检查默认栏宽和长章号。
+        ($preamble + ", front-matter, contents`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: front-matter
+#[
+  // 用零宽行内框标记字边界，避免段首、段末的元数据落在对齐框的左端。
+  #let mark(s) = box(width: 0pt)[#metadata(s)<toc-test>]
+  #show regex("[第一十章]|绪论|研究背景|1\.1\.1|技术路线|结论"): it => mark(it.text) + it
+  #show regex("^(1|2|11)\.1$"): it => it + mark("节号末尾")
+  #contents()
+]
+#show: main-matter
+= 绪论
+== 研究背景
+=== 技术路线
+#if "long" in sys.inputs { counter(heading).update(10) }
+= 结论
+== 研究背景
+'@) | Set-Content -Encoding utf8 contents.typ
+        $contentsCheck = @'
+{
+  let marks = query(<toc-test>)
+  let offsets(s) = marks.filter(m => m.value == s).map(m => m.location().position().x - 26mm)
+  let long = "long" in sys.inputs
+  let edge = if long { 48pt } else { 36pt }
+  let start = edge + 6pt
+  assert.eq(offsets("第"), (edge - 36pt, 0pt))
+  assert.eq(offsets("一"), if long { (24pt, 24pt) } else { (12pt,) })
+  assert.eq(offsets("章"), (edge - 12pt, edge - 12pt))
+  assert.eq(offsets("节号末尾"), (edge, edge))
+  assert.eq(offsets("绪论") + offsets("结论"), (start, start))
+  assert.eq(offsets("研究背景"), (start, start))
+  assert.eq(offsets("1.1.1"), (start,))
+  assert.eq(offsets("技术路线"), (start + 30pt,))
+}
+'@
+        & typst eval $contentsCheck --in contents.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Contents chapter spacing or title alignment regression.' }
+        & typst eval $contentsCheck --in contents.typ --input long=true @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Long chapter number alignment regression.' }
+
         # 在行内标记基线，扣除基线到行框顶端的距离，测量实际段距（磅）。
         ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
 )
