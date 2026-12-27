@@ -1,3 +1,9 @@
+// 正文每段都缩进时，在段首抵消当前缩进量，保留后续段落的设置。
+#let noindent = context {
+  let indent = par.first-line-indent
+  if indent.all { h(-indent.amount) }
+}
+
 // 保留原生 figure 的表号、引用和附表清单。跨页时由表头补排续题。
 #let three-line-table(columns: auto, header: (), rows: (), align: auto, source: none) = {
   let span = if type(columns) == array { columns.len() } else if type(columns) == int { columns } else { 1 }

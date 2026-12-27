@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.6.4": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.7.0": noindent, thesis-figure, three-line-table
 
 = 研究方法
 
@@ -73,9 +73,17 @@
 
 == 数学公式
 
-公式按章连续编号，编号右对齐，如@eq:sum 所示。
+公式按章连续编号，编号右对齐。若要在公式后顶格续写，在段首加 `#noindent`，后接空格和正文。例如，@eq:sum 下方的说明写作：
+
+```typst
+#noindent 其中，$n$ 为正整数。
+```
+
+前 $n$ 个正整数之和为
 
 $ sum_(i=1)^n i = (n (n + 1)) / 2 $ <eq:sum>
+
+#noindent 其中，$n$ 为正整数。
 
 == 本章小结
 

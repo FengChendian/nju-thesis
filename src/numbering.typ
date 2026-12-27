@@ -9,19 +9,39 @@
 }
 
 // 图表编号形如 1.2；附录自动变为 A.2。
-#let chapter-item-number(n) = context {
-  let chapters = counter(heading).get()
+#let item-number-at(loc, n) = {
+  let chapters = counter(heading).at(loc)
   let chapter = if chapters.len() == 0 { 1 } else { chapters.first() }
-  let prefix = if thesis-part.get() == "appendix" {
+  let prefix = if thesis-part.at(loc) == "appendix" {
     numbering("A", chapter)
   } else {
     str(chapter)
   }
-  [#prefix.#n]
+  prefix + "." + str(n)
 }
+
+#let chapter-item-number(n) = context item-number-at(here(), n)
 
 #let equation-number(n) = context {
   [(#chapter-item-number(n))]
+}
+
+// 引用按目标公式所在章取号，保留链接和自定义前缀。
+#let equation-ref(it) = {
+  let eq = it.element
+  if eq == none or eq.func() != math.equation or eq.numbering != equation-number {
+    return it
+  }
+  let loc = eq.location()
+  let number = item-number-at(loc, counter(math.equation).at(loc).first())
+  let prefix = if it.supplement == auto {
+    eq.supplement
+  } else if type(it.supplement) == function {
+    it.supplement(eq)
+  } else {
+    it.supplement
+  }
+  link(loc, if prefix == none or prefix == [] { number } else { [#prefix~#number] })
 }
 
 // 正文一级标题显示“第一章”，下级标题显示“1.1”。

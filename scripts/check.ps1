@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.6.4": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.7.0": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -167,6 +167,41 @@ function Invoke-TemplateChecks {
 '@
         & typst eval $spacingCheck --in spacing.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Heading or paragraph spacing regression.' }
+
+        # 标记放在首字之后，避免段首元数据定位在缩进之前。
+        ($preamble + ", noindent`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+#let mark = [#metadata(none) <indent-test>]
+= 测试
+正#mark;文首段。
+$ Y = W dot X $
+#noindent 其#mark;中，$W$ 为阵列的权重矩阵。\
+续#mark;行文字。
+
+下#mark;一段恢复缩进。
+
+#noindent
+顶#mark;格段落。
+
+#set par(first-line-indent: (amount: 1em, all: true))
+#noindent 自#mark;定义缩进。
+
+普#mark;通段落。
+'@) | Set-Content -Encoding utf8 indent.typ
+        $indentCheck = @'
+{
+  let points = query(<indent-test>).map(m => m.location().position())
+  let offsets = (24, 0, 0, 24, 0, 0, 12)
+  assert.eq(points.len(), offsets.len())
+  for (i, p) in points.enumerate() {
+    assert(calc.abs(p.x - 26mm - 12pt - offsets.at(i) * 1pt) < 0.05pt)
+    if i >= 2 { assert(calc.abs(p.y - points.at(i - 1).y - 20pt) < 0.05pt) }
+  }
+}
+'@
+        & typst eval $indentCheck --in indent.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Paragraph indentation regression.' }
 
         # Word 16（无文档网格）独立对照。用模拟文献和排版标记测量，避免读取实现内部的行框参数。
         1..101 | ForEach-Object { "@book{book$_,title={文献$_},author={张三},publisher={出版社},year={2000}}" } | Set-Content -Encoding utf8 word.bib
@@ -293,6 +328,35 @@ function Invoke-TemplateChecks {
         if ($LASTEXITCODE -ne 0) { throw 'Compilation with all optional parts disabled failed.' }
         $firstPage = & typst eval 'query(heading).first().location().page()' --in minimal.typ @packageArgs
         if ($LASTEXITCODE -ne 0 -or [int]$firstPage -ne 1) { throw 'thesis generated unrequested pages.' }
+
+        # 逐段捕获实际排出的引用和公式行编号，覆盖跨章、附录及前向引用。
+        ($minimal + @'
+#counter(heading).update(2)
+= 测试
+#show regex("式|[0-9A]+\.[0-9]+|[()]"): it => context {
+  [#metadata((it.text, text.font, text.size)) <eq-style>]
+  it
+}
+见@eq:test。
+$ x = y $ <eq:test>
+= 后章
+见@eq:test 和@eq:app。
+#appendices[
+= 附录
+$ x = y $ <eq:app>
+]
+'@) | Set-Content -Encoding utf8 equation.typ
+        $facts = & typst eval 'query(<eq-style>).map(it => it.value)' --in equation.typ @packageArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Equation style query failed.' }
+        $runs = $facts | ConvertFrom-Json
+        if (($runs | ForEach-Object { $_[0] }) -join '' -cne '式3.1(3.1)式3.1式A.1(A.1)') {
+            throw "Unexpected equation references or labels: $facts"
+        }
+        foreach ($index in 1, 6, 8) {
+            if ($runs[$index][1][0] -ne 'times new roman' -or $runs[$index][2] -ne '12pt') {
+                throw "Unexpected equation reference font or size: $facts"
+            }
+        }
 
         # 调用依然保留时，全局编译开关应跳过对应页面。
         $mainSource = Get-Content -Raw -LiteralPath main.typ
