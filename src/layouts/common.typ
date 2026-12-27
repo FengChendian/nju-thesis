@@ -101,9 +101,9 @@
   }
   show tables: set figure.caption(position: top, separator: h(1em))
   let table-content = selector(table).or(tables)
-  show table-content: set text(font: config.fonts.song, size: 11pt, ..single-line())
+  show table-content: set text(font: config.fonts.song, size: 12pt, ..single-line())
   show table-content: set par(first-line-indent: 0pt, leading: 0pt, spacing: 0pt, justify: false)
-  show figure.caption.where(kind: table): set text(font: config.fonts.song, size: 11pt, weight: "regular")
+  show figure.caption.where(kind: table): set text(font: config.fonts.song, size: 12pt, weight: "bold")
   // 页底放不下表头时，首题也应随表头移到下一页。
   show figure.caption.where(kind: table): it => block(sticky: true, breakable: false, spacing: 0pt, {
     if it.numbering != none {

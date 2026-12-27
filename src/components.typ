@@ -12,6 +12,7 @@
     if item != none and here().page() > item.location().page() and item.caption != none and item.numbering != none {
       let n = counter(figure.where(kind: table)).at(item.location()).first()
       block(inset: (top: 12pt, bottom: 6pt))[
+        #set text(weight: "bold")
         #text(cjk-latin-spacing: none)[续#item.supplement#numbering(item.numbering, n)]#h(1em)#item.caption.body
       ]
     }

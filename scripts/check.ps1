@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.8.0": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
+#import "@local/nju-thesis:0.8.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -242,9 +242,9 @@ $ Y = W dot X $
   near(pos("note").first().x - 26mm, 13.5pt + 9pt)
   assert.eq(pos("①").map(p => p.page), (1, 1, 3, 3))
   assert.eq(pos("②").map(p => p.page), (1, 1))
-  near(step("cap"), 14.28pt)
-  near(step("cell"), 14.31pt)
-  near(step("cell", n: 2), 17.28pt)
+  near(step("cap"), 15.6pt)
+  near(step("cell"), 15.6pt)
+  near(step("cell", n: 2), 18.6pt)
   near(step("src"), 13.68pt)
   near(pos("post").first().y - pos("src").last().y, 43.08pt)
   // 来源后接正文比接节标题少 12pt，防止只删除来源段后而未将它移到表外。
@@ -277,16 +277,20 @@ $ Y = W dot X $
         ($preamble + ", three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
 )
 #show: main-matter
+#let check-style(size: 12pt, weight: "regular") = context {
+  assert.eq(text.size, size)
+  assert.eq(text.weight, weight)
+}
 = 测试
 #figure(
   three-line-table(
     columns: (100pt, 120pt),
-    header: ([样品#metadata("head")], [温度 T / °C]),
-    rows: range(82).map(i => (str(i), [20])).flatten(),
-    source: [模拟数据。],
+    header: ([样品#check-style()#metadata("head")], [温度 T / °C]),
+    rows: range(82).map(i => (str(i), [20#check-style()])).flatten(),
+    source: [模拟数据。#check-style(size: 10.5pt)],
   ),
   kind: table,
-  caption: [样品温度#metadata("title")],
+  caption: [样品温度#check-style(weight: "bold")#metadata("title")],
 )
 '@) | Set-Content -Encoding utf8 continued-table.typ
         $facts = & typst eval '(query(figure.where(kind: table)).len(), query(metadata.where(value: "head")).map(it => it.location().page()), query(metadata.where(value: "title")).map(it => it.location().page()))' --in continued-table.typ @packageArgs
