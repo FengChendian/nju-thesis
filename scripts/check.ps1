@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.7.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.8.0": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -338,8 +338,8 @@ $ Y = W dot X $
   }
   body
 }
-#figure([甲], kind: image, caption: [甲]) <fig:one>
-#figure([乙], kind: image, caption: [乙]) <fig:two>
+#thesis-figure([甲], kind: image, title: [甲]) <fig:one>
+#thesis-figure([乙], kind: image, title: [乙。], content: [说明]) <fig:two>
 #figure(table([甲]), caption: [甲]) <tbl:one>
 #refs[见@fig:later、@tbl:later、@fig:a、@tbl:b。]
 = 后章
@@ -547,6 +547,7 @@ $ x = 1 $
         }
 
         $invalidCases = @(
+            @{ Name = 'removed-figure-caption'; Options = ''; Content = '#thesis-figure([甲], caption: [旧图题])'; Expected = '请改用 title' },
             @{ Name = 'invalid-anonymous'; Options = 'anonymous: "false",'; Content = ''; Expected = 'anonymous' },
             @{ Name = 'unknown-field'; Options = 'studnet-id: "typo",'; Content = ''; Expected = 'studnet-id' },
             @{ Name = 'missing-title'; Options = ''; Content = ''; EmptyTitle = $true; Expected = 'title' },

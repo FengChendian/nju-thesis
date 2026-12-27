@@ -1,5 +1,5 @@
 // 在安装本地包后直接编译：typst compile main.typ
-#import "@local/nju-thesis:0.7.1": *
+#import "@local/nju-thesis:0.8.0": *
 #show: thesis.with(
   title: "基于××的××研究",
   title-en: "Research on ×× Based on ××",

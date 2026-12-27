@@ -46,11 +46,10 @@
   )
 }
 
-#let thesis-figure(body, title: none, content: none, caption: none, ..args) = {
+#let thesis-figure(body, title: none, content: none, ..args) = {
+  assert("caption" not in args.named(), message: "thesis-figure 已移除 caption，请改用 title。")
   let caption-body = if title != none {
     [#title#if content != none { text(weight: "regular")[#content] }]
-  } else {
-    caption
   }
   std.figure(body, caption: caption-body, ..args)
 }

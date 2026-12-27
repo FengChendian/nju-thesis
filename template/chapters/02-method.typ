@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.7.1": noindent, thesis-figure, three-line-table
+#import "@local/nju-thesis:0.8.0": noindent, thesis-figure, three-line-table
 
 = 研究方法
 
@@ -8,7 +8,7 @@
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
-  caption: [南京大学标识示例],
+  title: [南京大学标识示例],
 ) <fig:nju-logo>
 
 @fig:example-system 展示包含标题和补充说明的图题。模板提供的 `thesis-figure` 函数使用 `title` 和 `content` 分别接收标题与补充说明：编号和标题加粗，补充说明使用常规字重并紧跟在标题后面。
