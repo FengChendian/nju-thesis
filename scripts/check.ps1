@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.7.0": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
+#import "@local/nju-thesis:0.7.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -328,6 +328,45 @@ $ Y = W dot X $
         if ($LASTEXITCODE -ne 0) { throw 'Compilation with all optional parts disabled failed.' }
         $firstPage = & typst eval 'query(heading).first().location().page()' --in minimal.typ @packageArgs
         if ($LASTEXITCODE -ne 0 -or [int]$firstPage -ne 1) { throw 'thesis generated unrequested pages.' }
+
+        # 只采集引用排出的文字，避免把图题、表题误当成引用。图和表分别计数。
+        ($minimal + @'
+#let refs(body) = {
+  show regex("图|表|示意|[0-9AB]+\.[0-9]+"): it => {
+    [#metadata(it.text) <ref-run>]
+    it
+  }
+  body
+}
+#figure([甲], kind: image, caption: [甲]) <fig:one>
+#figure([乙], kind: image, caption: [乙]) <fig:two>
+#figure(table([甲]), caption: [甲]) <tbl:one>
+#refs[见@fig:later、@tbl:later、@fig:a、@tbl:b。]
+= 后章
+#figure([丙], kind: image, caption: [丙]) <fig:later>
+#figure(table([乙]), caption: [乙]) <tbl:later>
+#refs[见@fig:two、@tbl:one、@tbl:later。]
+#appendices[
+= 甲
+#figure([丁], kind: image, caption: [丁]) <fig:a>
+#figure(table([丙]), caption: [丙]) <tbl:a>
+#refs[见@fig:two、@tbl:later、@fig:b、@tbl:b。]
+= 乙
+#figure([戊], kind: image, caption: [戊]) <fig:b>
+#figure(table([丁]), caption: [丁]) <tbl:b>
+#refs[见@fig:a、@tbl:a、#ref(<fig:two>, supplement: [示意])、#ref(<tbl:one>, supplement: none)。]
+]
+'@) | Set-Content -Encoding utf8 figure-refs.typ
+        $facts = & typst eval 'query(<ref-run>).map(it => it.value)' --in figure-refs.typ @packageArgs
+        $expectedRefs = @(
+            '图 2.1 表 2.1 图 A.1 表 B.1'
+            '图 1.2 表 1.1 表 2.1'
+            '图 1.2 表 2.1 图 B.1 表 B.1'
+            '图 A.1 表 A.1 示意 1.2 1.1'
+        ) -join ' '
+        if ($LASTEXITCODE -ne 0 -or (($facts | ConvertFrom-Json) -join ' ') -cne $expectedRefs) {
+            throw "Unexpected cross-chapter or appendix figure/table references: $facts"
+        }
 
         # 逐段捕获实际排出的引用和公式行编号，覆盖跨章、附录及前向引用。
         ($minimal + @'

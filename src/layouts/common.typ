@@ -1,4 +1,4 @@
-#import "../numbering.typ": thesis-part, appendix-numbering, chapter-item-number, chapter-numbering, equation-number, equation-ref
+#import "../numbering.typ": thesis-part, appendix-numbering, chapter-item-number, chapter-numbering, equation-number
 #import "../utils.typ": render-heading
 #import "../theme.typ": body-leading, page-margin, header-edge, footer-edge, fixed-line, single-line
 
@@ -117,7 +117,6 @@
   set table(align: center + horizon, inset: (x: 6pt, y: 3pt))
   show table.cell: set par(spacing: 3pt)
   set math.equation(numbering: equation-number)
-  show ref.where(form: "normal"): equation-ref
   show heading: it => render-heading(config, it, ..heading-style)
   body
 }

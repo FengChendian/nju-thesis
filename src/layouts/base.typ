@@ -1,6 +1,7 @@
 #import "@preview/cuti:0.4.0": show-cn-fakebold
 #import "../theme.typ": body-size, body-leading, fixed-page-margin
 #import "common.typ": note-style
+#import "../numbering.typ": chapter-item-ref
 
 // 文档基础样式。leading 还包含字体自身行高，不能按 1.95 - 1 计算。
 // 对照原 PDF 的行坐标，12pt 宋体的 1.95 倍行距校准为 leading = 1.26em。
@@ -30,5 +31,6 @@
     first-line-indent: (amount: 2em, all: true),
   )
   set heading(numbering: none)
+  show ref.where(form: "normal"): chapter-item-ref
   body
 }

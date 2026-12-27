@@ -26,18 +26,28 @@
   [(#chapter-item-number(n))]
 }
 
-// 引用按目标公式所在章取号，保留链接和自定义前缀。
-#let equation-ref(it) = {
-  let eq = it.element
-  if eq == none or eq.func() != math.equation or eq.numbering != equation-number {
+// 清单和交叉引用共用图表所在位置的章号及该类图表的计数器。
+#let figure-number(item) = {
+  let loc = item.location()
+  item-number-at(loc, item.counter.at(loc).first())
+}
+
+// 只接管使用模板编号的图表和公式，保留链接和自定义前缀。
+#let chapter-item-ref(it) = {
+  let target = it.element
+  if target == none { return it }
+  let loc = target.location()
+  let number = if target.func() == figure and target.numbering == chapter-item-number {
+    figure-number(target)
+  } else if target.func() == math.equation and target.numbering == equation-number {
+    item-number-at(loc, counter(math.equation).at(loc).first())
+  } else {
     return it
   }
-  let loc = eq.location()
-  let number = item-number-at(loc, counter(math.equation).at(loc).first())
   let prefix = if it.supplement == auto {
-    eq.supplement
+    target.supplement
   } else if type(it.supplement) == function {
-    it.supplement(eq)
+    it.supplement(target)
   } else {
     it.supplement
   }

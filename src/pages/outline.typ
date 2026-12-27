@@ -1,4 +1,4 @@
-#import "../numbering.typ": thesis-part, chapter-numbering, appendix-numbering
+#import "../numbering.typ": figure-number, chapter-numbering, appendix-numbering
 #import "../utils.typ": running-title, section-title
 
 #let contents-size = 12pt
@@ -61,17 +61,10 @@
 #let figure-outline-entry(it) = context {
   let item = it.element
   let location = item.location()
-  let chapters = counter(heading).at(location)
-  let chapter = if chapters.len() == 0 { 1 } else { chapters.first() }
-  let prefix = if thesis-part.at(location) == "appendix" {
-    numbering("A", chapter)
-  } else {
-    str(chapter)
-  }
-  let number = counter(figure.where(kind: item.kind)).at(location).first()
+  let number = figure-number(item)
   let supplement = if item.kind == image { [图] } else { [表] }
   block(width: 100%, above: 0.5em, below: 0.5em)[
-    #link(location)[#supplement #prefix.#number #h(0.5em) #item.caption.body]
+    #link(location)[#supplement #number #h(0.5em) #item.caption.body]
     #box(width: 1fr, it.fill)
     #numbering("1", counter(page).at(location).first())
   ]
