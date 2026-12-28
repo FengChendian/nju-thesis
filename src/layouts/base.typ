@@ -23,7 +23,11 @@
   )
   // 默认中文字体没有 Bold 字重，由 cuti 生成伪粗体；西文保留字体自身的 Bold。
   show: show-cn-fakebold
-  show math.equation: set text(font: config.fonts.math)
+  show: content => {
+    if config.fonts.math == auto { return content }
+    show math.equation: set text(font: config.fonts.math)
+    content
+  }
   show: note-style.with(config)
   set par(
     justify: true,

@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.9.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
+#import "@local/nju-thesis:0.9.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -235,8 +235,8 @@ $ Y = W dot X $ <continued-equation>
         & typst eval $indentCheck --in indent.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Paragraph indentation regression.' }
 
-        # 12pt Cambria Math 的 ∞ 宽约 10.21pt，换用其他数学字体时会发生变化。
-        ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
+        # 与模板外同字号的 Typst 默认公式比较。
+        ($preamble + "`n" + '#context [ #metadata(measure(text(size: 12pt)[$infinity$]).width) <default-width> ]' + "`n#show: thesis.with(`n" + $paperInfo + @'
 )
 #show: main-matter
 #let mark = box(width: 0pt)[#metadata("math-position")]
@@ -247,13 +247,15 @@ $ Y = W dot X $ <continued-equation>
         & typst eval '{
           let pos = query(metadata.where(value: "math-position")).map(m => m.location().position())
           assert.eq(pos.len(), 3)
-          assert(calc.abs(pos.at(1).x - pos.first().x - 10.21pt) < 0.05pt)
+          assert(calc.abs(pos.at(1).x - pos.first().x - query(<default-width>).first().value) < 0.05pt)
           assert(calc.abs(pos.last().y - pos.first().y - 20pt) < 0.05pt)
         }' --in inline-math.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Inline math font or baseline spacing regression.' }
 
         # Word 16 原生公式，兼容模式 15、无网格。由公式编号标记公式基线。
         ($preamble + ", noindent`n#show: thesis.with(`n" + $paperInfo + @'
+
+  fonts: if "cambria" in sys.inputs { (math: "Cambria Math") } else { (:) },
 )
 #show: main-matter
 #show par: it => context { metadata(("formula-par", par.spacing)); it }
@@ -289,11 +291,16 @@ $ X = Y \ X = Y \ X = Y $
     assert.eq(para.value.last(), if i in (1, 4, 7, 10) { 6pt } else { 0pt })
   }
   assert.eq(marks.len(), 15)
-  // 保留 Word 实测单倍行高，段前和段后各计 6pt，不再将公式基线下移 6pt。
-  let gaps = (21.36, 24.72, 20, 21.36, 24.72, 20, 26.52, 30.12, 20, 33.87, 37.44, 20)
+  // 普通公式沿用 Word 基线。分式、求和及多行公式的字形高度随字体变化。
+  let cambria = "cambria" in sys.inputs
+  let gaps = (21.36, 24.72, 20, 21.36, 24.72, 20) + if cambria {
+    (26.52, 30.12, 20, 33.87, 37.44, 20)
+  } else {
+    (25.13, 30.46, 20, 29.29, 35.17, 20)
+  }
   for (i, p) in marks.enumerate() {
     if i > 0 and i <= gaps.len() {
-      assert(calc.abs((p.y - marks.at(i - 1).y).pt() - gaps.at(i - 1)) < 0.2)
+      assert(calc.abs((p.y - marks.at(i - 1).y).pt() - gaps.at(i - 1)) < 0.2, message: repr(marks.map(m => m.y)))
     }
     if i in (1, 4, 7, 10, 13) {
       assert(p.x > 170mm)
@@ -303,12 +310,15 @@ $ X = Y \ X = Y \ X = Y $
     }
   }
   // 三行普通表达式只在段落两端留空，同时检查中间编号，防止整块平移。
-  assert(calc.abs(marks.at(13).y - marks.at(12).y - 34.62pt) < 0.2pt)
+  assert(calc.abs(marks.at(13).y - marks.at(12).y - (if cambria { 34.62pt } else { 34.93pt })) < 0.2pt)
   assert(calc.abs(marks.last().y - marks.at(12).y - (20pt + 3 * 14.04pt + 12pt)) < 0.5pt)
 }
 '@
         & typst eval $formulaCheck --in formula-paragraphs.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Display equation paragraph regression.' }
+
+        & typst eval $formulaCheck --in formula-paragraphs.typ --input cambria=true @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Custom math font regression.' }
 
         # 长公式须在版心内分行跨页，不能装进不可分页的行内盒子。
         $mathRows = (1..57 | ForEach-Object { 'X=Y #metadata("equation-row")' }) -join ' \ '
