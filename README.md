@@ -8,12 +8,12 @@
 
 ```powershell
 ./scripts/install-local.ps1
-typst init @local/nju-thesis:0.8.1 ../my-thesis
+typst init @local/nju-thesis:0.8.5 ../my-thesis
 Set-Location ../my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.8.1/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.8.5/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -31,7 +31,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.8.0
+./scripts/uninstall-local.ps1 -Version 0.8.4
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +43,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.8.1": thesis, main-matter
+#import "@local/nju-thesis:0.8.5": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -110,7 +110,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.8.1": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.8.5": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -178,21 +178,28 @@ typst compile main.typ
 
 正文用 `@eq:sum` 引用带有 `<eq:sum>` 标签的公式，显示为“式 2.1”。公式右侧仍显示“(2.1)”。
 
-### 公式后顶格续写
+### 段内续行与公式后顶格说明
 
-在使用命令的章节文件中导入 `noindent`。把 `#noindent` 放在段首，后面留一个空格或换行，直接接正文。
+在章节文件中导入 `noindent`。普通正文之间的 `#noindent` 会在同一段内顶格换行，前面已经写了 `\` 时只换行一次。独立公式后的 `#noindent` 则让说明另起一段，首行顶格。
 
 ```typst
-#import "@local/nju-thesis:0.8.1": noindent
+#import "@local/nju-thesis:0.8.5": noindent
+
+第一行文字。\
+#noindent 这一行仍属于第一段。
 
 理想的模拟存算阵列满足
+
 $ Y = W dot X $
+
 #noindent 其中，$W$ 为阵列的权重矩阵。
 
 下一段恢复首行缩进。
 ```
 
-该命令适用于模板默认的逐段缩进设置（`all: true`）。如果自行改成 `all: false`，公式后的首段已自动顶格，命令不再调整缩进。
+公式前的正文、独立公式和公式后的说明各占一段。独立公式使用单倍行距，段前、段后各 6 磅。前后正文仍用固定 20 磅行距，段前段后均为 0 磅。省略 `#noindent` 时，说明段正常缩进两个汉字符，公式间距不变。
+
+请把上文和续写放在同一排版作用域内。标题、图表或手动分页后没有可续接的正文，此时 `#noindent` 只让首行顶格。
 
 ### 页面专用配置
 
@@ -256,7 +263,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.8.1": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.8.5": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -319,11 +326,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.8.0` 更新到 `0.8.1`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.8.4` 更新到 `0.8.5`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.8.0
+./scripts/uninstall-local.ps1 -Version 0.8.4
 ./scripts/install-local.ps1
 ```
 

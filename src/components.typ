@@ -1,7 +1,56 @@
-// 正文每段都缩进时，在段首抵消当前缩进量，保留后续段落的设置。
-#let noindent = context {
+// 正文组段前识别这个标记。标题后等没有上文可接的位置才需要抵消首行缩进。
+// 单独的 context 元素在内容比较时无法区分，加上专用标记以免匹配其他命令。
+#let noindent = [#metadata("nju-thesis.noindent")#context {
   let indent = par.first-line-indent
   if indent.all { h(-indent.amount) }
+}]
+
+// Typst 的 set/show 会把后续内容包在 styled 元素中。
+#let styled = [#set text(size: 12pt);x].func()
+
+#let multiline-equation(eq) = {
+  eq.body.func() == [].func() and eq.body.children.any(c => c.func() == linebreak)
+}
+
+// 保留局部 set/show 的作用域，只改写同一作用域中紧邻续写标记的分隔符。
+#let join-continuations(body) = {
+  if body.func() == styled {
+    let child = join-continuations(body.child)
+    return if child == body.child { body } else { styled(child, body.styles) }
+  }
+  if body.func() != [].func() { return body }
+
+  let parts = ()
+  let changed = false
+  for item in body.children {
+    if item != noindent {
+      let part = join-continuations(item)
+      if part != item { changed = true }
+      parts.push(part)
+      continue
+    }
+
+    changed = true
+    while parts.last(default: none) in ([ ], parbreak()) { let _ = parts.pop() }
+    let prev = parts.last(default: none)
+    // 复用已有的强制换行，包括公式标签之后的换行。
+    let br = linebreak()
+    if prev != none and prev.func() == linebreak {
+      br = parts.pop()
+      while parts.last(default: none) == [ ] { let _ = parts.pop() }
+      prev = parts.last(default: none)
+    }
+    // 单行公式使用 par，后续说明段总有缩进。可分页的多行公式使用 block。
+    if prev != none and prev.func() == math.equation and prev.block {
+      parts.push(if multiline-equation(prev) { noindent } else { context h(-par.first-line-indent.amount) })
+    } else if (prev == none or prev.func() in (heading, figure, block, pagebreak, table, par)
+      or (prev.func() == raw and prev.block)) {
+      parts.push(noindent)
+    } else if prev.func() != linebreak {
+      parts.push(br)
+    }
+  }
+  if changed { parts.join() } else { body }
 }
 
 // 保留原生 figure 的表号、引用和附表清单。跨页时由表头补排续题。

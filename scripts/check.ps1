@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.8.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
+#import "@local/nju-thesis:0.8.5": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -174,8 +174,16 @@ function Invoke-TemplateChecks {
 #show: main-matter
 #let mark = [#metadata(none) <indent-test>]
 = 测试
-正#mark;文首段。
-$ Y = W dot X $
+// 放大误换段的影响，同时直接统计正文段落。
+#show par: it => { metadata("indent-par"); it }
+#set par(spacing: 9pt)
+正#mark;文首段。\
+#noindent 强#mark;制换行。
+
+#noindent 空#mark;行后续写。
+#noindent 直#mark;接续写。
+$ Y = W dot X $ <continued-equation>
+
 #noindent 其#mark;中，$W$ 为阵列的权重矩阵。\
 续#mark;行文字。
 
@@ -184,24 +192,130 @@ $ Y = W dot X $
 #noindent
 顶#mark;格段落。
 
-#set par(first-line-indent: (amount: 1em, all: true))
+#set par(first-line-indent: (amount: 1em, all: true), spacing: 9pt)
 #noindent 自#mark;定义缩进。
 
-普#mark;通段落。
+普#mark;通段落。\
+#noindent 再#mark;次续写，见@continued-equation。
+
+#let edge = [#metadata(none) <continuation-edge>]
+#pagebreak()
+#noindent 手#edge;动分页后。
+#figure(table(columns: 1, [甲]), kind: table)
+#noindent 表#edge;后。
+#pagebreak()
+首#edge;行。
+#for i in range(36) { linebreak(); [中间行。] }
+#noindent 自#edge;然分页后。\
+末#edge;行。
 '@) | Set-Content -Encoding utf8 indent.typ
         $indentCheck = @'
 {
   let points = query(<indent-test>).map(m => m.location().position())
-  let offsets = (24, 0, 0, 24, 0, 0, 12)
+  let paragraphs = query(metadata.where(value: "indent-par"))
+  assert.eq(paragraphs.filter(m => m.location().page() == points.first().page).len(), 6)
+  let offsets = (24, 0, 0, 0, 0, 0, 24, 0, 0, 12, 0)
   assert.eq(points.len(), offsets.len())
   for (i, p) in points.enumerate() {
     assert(calc.abs(p.x - 26mm - 12pt - offsets.at(i) * 1pt) < 0.05pt)
-    if i >= 2 { assert(calc.abs(p.y - points.at(i - 1).y - 20pt) < 0.05pt) }
+    if i > 0 {
+      // 普通公式单倍行高 14.04pt，两个边界各取 max(9pt, 6pt)。
+      let gap = if i == 4 { 20pt + 14.04pt + 2 * 9pt } else if i in (6, 8, 9) { 29pt } else { 20pt }
+      assert(calc.abs(p.y - points.at(i - 1).y - gap) < 0.05pt, message: repr((i, points)))
+    }
   }
+  let edges = query(<continuation-edge>).map(m => m.location().position())
+  assert.eq(edges.len(), 5)
+  assert.eq(edges.at(0).page, points.last().page + 1)
+  assert.eq(edges.at(3).page, edges.at(2).page + 1)
+  for i in (0, 1, 3, 4) { assert(calc.abs(edges.at(i).x - 26mm - 12pt) < 0.05pt) }
+  assert(calc.abs(edges.last().y - edges.at(3).y - 20pt) < 0.05pt)
 }
 '@
         & typst eval $indentCheck --in indent.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Paragraph indentation regression.' }
+
+        # Word 16 原生公式，兼容模式 15、无网格。由公式编号标记公式基线。
+        ($preamble + ", noindent`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+#show par: it => context { metadata(("formula-par", par.spacing)); it }
+#let mark = metadata("baseline")
+#show regex("[0-9]+\\.[0-9]+"): it => { mark; it }
+甲#mark;正文。
+$ Y = W X $
+#noindent 乙#mark;说明。
+
+甲#mark;正文。
+$ Y = W X $
+乙#mark;说明。
+
+// 较高公式与 Word 使用同一数学字体，避免字形高度差异。
+#show math.equation.where(block: true): set text(font: "Cambria Math")
+甲#mark;正文。
+$ Y = a/b $
+#noindent 乙#mark;说明。
+
+甲#mark;正文。
+$ Y = sum_(i=1)^n i $
+#noindent 乙#mark;说明。
+
+丙#mark;正文。
+$ X = Y \ X = Y \ X = Y $
+#noindent 丁#mark;说明。
+'@) | Set-Content -Encoding utf8 formula-paragraphs.typ
+        $formulaCheck = @'
+{
+  let marks = query(metadata.where(value: "baseline")).map(m => m.location().position())
+  let paras = query(metadata).filter(m => type(m.value) == array and m.value.first() == "formula-par")
+  // 多行公式用可分页块承载，单行公式与正文使用 par。
+  assert.eq(paras.len(), 14)
+  for (i, para) in paras.enumerate() {
+    assert.eq(para.value.last(), if i in (1, 4, 7, 10) { 6pt } else { 0pt })
+  }
+  assert.eq(marks.len(), 15)
+  // 保留 Word 实测单倍行高，段前和段后各计 6pt，不再将公式基线下移 6pt。
+  let gaps = (21.36, 24.72, 20, 21.36, 24.72, 20, 26.52, 30.12, 20, 33.87, 37.44, 20)
+  for (i, p) in marks.enumerate() {
+    if i > 0 and i <= gaps.len() {
+      assert(calc.abs((p.y - marks.at(i - 1).y).pt() - gaps.at(i - 1)) < 0.2)
+    }
+    if i in (1, 4, 7, 10, 13) {
+      assert(p.x > 170mm)
+    } else {
+      let indent = if i in (2, 8, 11, 14) { 0pt } else { 24pt }
+      assert(calc.abs(p.x - 26mm - 12pt - indent) < 0.05pt)
+    }
+  }
+  // 三行普通表达式只在段落两端留空，同时检查中间编号，防止整块平移。
+  assert(calc.abs(marks.at(13).y - marks.at(12).y - 34.62pt) < 0.2pt)
+  assert(calc.abs(marks.last().y - marks.at(12).y - (20pt + 3 * 14.04pt + 12pt)) < 0.5pt)
+}
+'@
+        & typst eval $formulaCheck --in formula-paragraphs.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Display equation paragraph regression.' }
+
+        # 长公式须在版心内分行跨页，不能装进不可分页的行内盒子。
+        $mathRows = (1..57 | ForEach-Object { 'X=Y #metadata("equation-row")' }) -join ' \ '
+        @'
+#pagebreak()
+#show math.equation.where(block: true): set block(breakable: true)
+$ ROWS $
+#noindent 说#metadata("after-equation")明。
+'@.Replace('ROWS', $mathRows) | Add-Content -Encoding utf8 formula-paragraphs.typ
+        $splitCheck = @'
+{
+  let rows = query(metadata.where(value: "equation-row")).map(m => m.location().position())
+  assert.eq(rows.len(), 57)
+  assert.eq(rows.last().page, rows.first().page + 1)
+  assert(rows.all(p => 30mm <= p.y and p.y <= 272mm))
+  let after = query(metadata.where(value: "after-equation")).first().location().position()
+  assert.eq(after.page, rows.last().page)
+  assert(calc.abs(after.x - 26mm - 12pt) < 0.05pt)
+}
+'@
+        & typst eval $splitCheck --in formula-paragraphs.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Multi-page equation regression.' }
 
         # Word 16（无文档网格）独立对照。用模拟文献和排版标记测量，避免读取实现内部的行框参数。
         1..101 | ForEach-Object { "@book{book$_,title={文献$_},author={张三},publisher={出版社},year={2000}}" } | Set-Content -Encoding utf8 word.bib

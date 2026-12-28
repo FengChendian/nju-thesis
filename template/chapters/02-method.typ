@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.8.1": noindent, thesis-figure, three-line-table
+#import "@local/nju-thesis:0.8.5": noindent, thesis-figure, three-line-table
 
 = 研究方法
 
@@ -73,7 +73,7 @@
 
 == 数学公式
 
-公式按章连续编号，编号右对齐。若要在公式后顶格续写，在段首加 `#noindent`，后接空格和正文。例如，@eq:sum 下方的说明写作：
+公式按章连续编号，编号右对齐。公式前的正文、公式和公式后的说明各自成段。在说明前加 `#noindent` 可以让该段首行顶格。例如，@eq:sum 下方的说明写作：
 
 ```typst
 #noindent 其中，$n$ 为正整数。

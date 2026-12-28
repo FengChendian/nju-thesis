@@ -1,5 +1,6 @@
 #import "../numbering.typ": thesis-part, appendix-numbering, chapter-item-number, chapter-numbering, equation-number
 #import "../utils.typ": render-heading
+#import "../components.typ": join-continuations, multiline-equation
 #import "../theme.typ": body-leading, page-margin, header-edge, footer-edge, fixed-line, single-line
 
 // 以物理页判断左右，避免罗马页码与正文页码重置影响奇偶性。
@@ -82,7 +83,7 @@
   set text(..fixed-line(20pt))
   set par(leading: 0pt, spacing: 0pt)
   // 非段落内容保留原有字体边界和行距。
-  let standalone = selector(figure).or(raw.where(block: true), math.equation.where(block: true))
+  let standalone = selector(figure).or(raw.where(block: true))
   show standalone: set text(top-edge: "cap-height", bottom-edge: "baseline")
   show standalone: set par(leading: body-leading, spacing: body-leading)
   set figure(numbering: chapter-item-number, gap: 12pt)
@@ -117,8 +118,24 @@
   set table(align: center + horizon, inset: (x: 6pt, y: 3pt))
   show table.cell: set par(spacing: 3pt)
   set math.equation(numbering: equation-number)
+  // Word 16 中 12pt 普通表达式单倍行高 14.04pt。多行公式按字形高度加行间留白。
+  let equation-gap = 6pt
+  show math.equation.where(block: true): set par(first-line-indent: 0pt, leading: 0.5em, spacing: equation-gap)
+  show math.equation.where(block: true): set text(top-edge: 0.8em, bottom-edge: -0.22em)
+  show math.equation.where(block: true): it => {
+    // 多行表达式保留原生分页，段距只由外层块参与合并。
+    if multiline-equation(it) {
+      return block(
+        width: 100%, breakable: true, spacing: equation-gap,
+        inset: (top: 0.27em, bottom: 0.22em),
+        it,
+      )
+    }
+    let strut = box(width: 0pt, height: 1.17em, baseline: 0.22em)[]
+    par(strut + box(width: 100%, inset: (top: 0.15em), it))
+  }
   show heading: it => render-heading(config, it, ..heading-style)
-  body
+  join-continuations(body)
 }
 
 #let front-layout(config, body) = {
