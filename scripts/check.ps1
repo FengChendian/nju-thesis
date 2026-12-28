@@ -60,7 +60,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.8.5": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
+#import "@local/nju-thesis:0.9.1": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -235,6 +235,23 @@ $ Y = W dot X $ <continued-equation>
         & typst eval $indentCheck --in indent.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Paragraph indentation regression.' }
 
+        # 12pt Cambria Math 的 ∞ 宽约 10.21pt，换用其他数学字体时会发生变化。
+        ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+#let mark = box(width: 0pt)[#metadata("math-position")]
+采用#mark$infinity$#mark;-范数。
+
+甲#mark;正文。
+'@) | Set-Content -Encoding utf8 inline-math.typ
+        & typst eval '{
+          let pos = query(metadata.where(value: "math-position")).map(m => m.location().position())
+          assert.eq(pos.len(), 3)
+          assert(calc.abs(pos.at(1).x - pos.first().x - 10.21pt) < 0.05pt)
+          assert(calc.abs(pos.last().y - pos.first().y - 20pt) < 0.05pt)
+        }' --in inline-math.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Inline math font or baseline spacing regression.' }
+
         # Word 16 原生公式，兼容模式 15、无网格。由公式编号标记公式基线。
         ($preamble + ", noindent`n#show: thesis.with(`n" + $paperInfo + @'
 )
@@ -250,8 +267,6 @@ $ Y = W X $
 $ Y = W X $
 乙#mark;说明。
 
-// 较高公式与 Word 使用同一数学字体，避免字形高度差异。
-#show math.equation.where(block: true): set text(font: "Cambria Math")
 甲#mark;正文。
 $ Y = a/b $
 #noindent 乙#mark;说明。
@@ -631,6 +646,46 @@ $ x = y $ <eq:app>
         if ($LASTEXITCODE -ne 0) { throw 'Draft with all fixed pages disabled failed.' }
         $firstPage = & typst eval 'query(heading).first().location().page()' --in draft.typ @packageArgs
         if ($LASTEXITCODE -ne 0 -or [int]$firstPage -ne 1) { throw 'Disabled pages left blank pages.' }
+
+        # 核对实际排出的文献文本，覆盖 CSL-M 双语适配和卷期、访问路径。
+        @'
+@article{zh, author={张三 and 李四 and 王五 and 钱六},
+  title={研究},
+  journal={学报},
+  year={2024},
+  volume={36},
+  number={1},
+  pages={12-20},
+  langid={chinese},
+  url={https://example.org},
+  doi={10.1234/test}}
+@article{en, author={Smith, Tom and Brown, Jack and Green, Tony and West, John},
+  title={Test},
+  journal={Journal},
+  year={2025},
+  volume={37},
+  number={2},
+  pages={10-20},
+  langid={english},
+  url={https://example.org},
+  doi={10.1234/test}}
+@book{zhbook, author={张三}, title={文集}, volume={3}, edition={2}, year={2024}, publisher={出版社}}
+@book{enbook, author={Smith, Tom}, title={Works}, volume={3}, edition={2}, year={2025}, publisher={Press}, langid={english}}
+'@ | Set-Content -Encoding utf8 bilingual.bib
+        ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+@zh @en @zhbook @enbook
+#show regex(".+"): it => { [#metadata(it.text)<ref-text>]; it }
+#references(path("bilingual.bib"))
+'@) | Set-Content -Encoding utf8 bilingual.typ
+        $refs = & typst eval 'query(<ref-text>).map(it => it.value).join()' --in bilingual.typ @packageArgs
+        if ($LASTEXITCODE -ne 0 -or $refs -notlike '*张三, 李四, 王五, 等. 研究*36(1): 12-20*' -or
+            $refs -notlike '*Smith T, Brown J, Green T, et al. Test*37(2): 10-20*' -or
+            $refs -notlike '*第3卷*2版*v. 3*2nd ed.*' -or
+            $refs -match '⟦|⟧|example\.org|10\.1234|https?://|DOI') {
+            throw "Unexpected bilingual bibliography: $refs"
+        }
 
         # Both files live in the copied user project, outside the package root.
         '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="50"><rect width="180" height="50" fill="#663399"/><text x="20" y="32" fill="white" font-size="22">CUSTOM LOGO</text></svg>' | Set-Content -Encoding utf8 custom-logo.svg

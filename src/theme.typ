@@ -1,5 +1,6 @@
 // 校级排版默认值；用户通过 thesis(fonts: (...)) 覆盖字体，无须修改源码。
 #let default-fonts = (
+  math: "Cambria Math",
   latin: "Times New Roman",
   body: ("Times New Roman", "SimSun"),
   hei: ("Times New Roman", "SimHei"),

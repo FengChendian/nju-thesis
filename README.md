@@ -8,12 +8,12 @@
 
 ```powershell
 ./scripts/install-local.ps1
-typst init @local/nju-thesis:0.8.5 ../my-thesis
+typst init @local/nju-thesis:0.9.1 ../my-thesis
 Set-Location ../my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.8.5/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.9.1/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -31,7 +31,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.8.4
+./scripts/uninstall-local.ps1 -Version 0.9.0
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +43,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.8.5": thesis, main-matter
+#import "@local/nju-thesis:0.9.1": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -110,7 +110,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.8.5": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.9.1": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -183,7 +183,7 @@ typst compile main.typ
 在章节文件中导入 `noindent`。普通正文之间的 `#noindent` 会在同一段内顶格换行，前面已经写了 `\` 时只换行一次。独立公式后的 `#noindent` 则让说明另起一段，首行顶格。
 
 ```typst
-#import "@local/nju-thesis:0.8.5": noindent
+#import "@local/nju-thesis:0.9.1": noindent
 
 第一行文字。\
 #noindent 这一行仍属于第一段。
@@ -229,7 +229,7 @@ $ Y = W dot X $
 ]
 ```
 
-也可以使用 `logo: image("figures/my-logo.svg")`。图片宽度默认由封面设为 38.3mm。普通字符串不作为 Logo 或文献源参数接收，防止相对路径被错误解析到包内。`references` 的 `style` 可传内置样式名、CSL 的 `path` 或原始字节；默认使用包内的 `gb-t-7714-2025-numeric.csl`。
+也可以使用 `logo: image("figures/my-logo.svg")`。图片宽度默认由封面设为 38.3mm。普通字符串不作为 Logo 或文献源参数接收，防止相对路径被错误解析到包内。`references` 的 `style` 可传内置样式名、CSL 的 `path` 或原始字节；默认使用 [GB/T 7714—2025（顺序编码，双语，半角符号，无URL，无DOI）](https://zotero-chinese.com/styles/GB-T-7714—2025（顺序编码，双语，半角符号，无URL，无DOI）) 的 Typst 适配版。英文条目请在 BibTeX 中填写 `langid = {english}`，四位及以上作者使用“et al.”，中文使用“等”。普通有卷期的期刊文章省略 URL 和 DOI，在线首发文章、网站、网页和预印本按上游规则保留访问路径。
 
 ### 字体
 
@@ -248,6 +248,7 @@ fonts: (
 
 | 字体组 | 默认值 | 用途 |
 | --- | --- | --- |
+| `math` | "Cambria Math" | 行内公式和独立公式，需安装支持数学排版的字体 |
 | `latin` | `"Times New Roman"` | 独立英文信息栏 |
 | `body` | Times New Roman、SimSun | 正文、正文章标题和各级节标题 |
 | `song` | Times New Roman、SimSun | 宋体信息、页眉页脚、目录、表格及表题 |
@@ -263,7 +264,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.8.5": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.9.1": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -326,11 +327,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.8.4` 更新到 `0.8.5`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.9.0` 更新到 `0.9.1`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.8.4
+./scripts/uninstall-local.ps1 -Version 0.9.0
 ./scripts/install-local.ps1
 ```
 
