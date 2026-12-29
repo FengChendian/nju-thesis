@@ -81,7 +81,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.10.6": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
+#import "@local/nju-thesis:0.10.7": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -510,7 +510,9 @@ $ ROWS $
 #figure(three-line-table(columns: (180pt,), header: ([列名],), rows: ([数据],) * 42, source: [示例]),
   kind: table, caption: [样品温度])
 #pagebreak()
-#algorithm([统计超过阈值的测量值个数], ((0, [返回]),) * 42)
+// 首页和续页的算法标题均加粗，普通语句保持常规字重。
+#let check-weight(weight) = context { assert.eq(text.weight, weight) }
+#algorithm([统计超过阈值的测量值个数#check-weight("bold")], ((0, [返回#check-weight("regular")]),) * 42)
 '@) | Set-Content -Encoding utf8 caption-gap.typ
         $captionGapCheck = @'
 {

@@ -149,7 +149,8 @@
       table.header(
         table-rule(span, outer-rule),
         table.cell(colspan: span, inset: (x: 6pt, y: 3pt))[
-          *算法 #context counter(algorithms).display(fmt)*#caption-separator#title
+          #set text(weight: "bold")
+          算法 #context counter(algorithms).display(fmt)#caption-separator#title
         ],
         table-divider(span),
       ),

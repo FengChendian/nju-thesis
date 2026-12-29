@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.10.6": noindent, thesis-figure, three-line-table, algorithm
+#import "@local/nju-thesis:0.10.7": noindent, thesis-figure, three-line-table, algorithm
 
 = 研究方法
 

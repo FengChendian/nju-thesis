@@ -13,12 +13,12 @@
 如果已在仓库根目录，可简写为 `./scripts/install-local.ps1`。安装后，在希望存放论文的目录中运行：
 
 ```powershell
-typst init @local/nju-thesis:0.10.6 my-thesis
+typst init @local/nju-thesis:0.10.7 my-thesis
 Set-Location my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.10.6/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.10.7/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -38,7 +38,7 @@ typst compile main.typ
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.10.5
+./scripts/uninstall-local.ps1 -Version 0.10.6
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -50,7 +50,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.10.6": thesis, main-matter
+#import "@local/nju-thesis:0.10.7": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -117,7 +117,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.10.6": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.10.7": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -190,7 +190,7 @@ typst compile main.typ
 在章节文件中导入 `noindent`。普通正文之间的 `#noindent` 会在同一段内顶格换行，前面已经写了 `\` 时只换行一次。独立公式后的 `#noindent` 则让说明另起一段，首行顶格。
 
 ```typst
-#import "@local/nju-thesis:0.10.6": noindent
+#import "@local/nju-thesis:0.10.7": noindent
 
 第一行文字。\
 #noindent 这一行仍属于第一段。
@@ -271,7 +271,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.10.6": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.10.7": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -308,7 +308,7 @@ fonts: (
 `algorithm(title, body, number: auto)` 直接生成带标题的三线表。每一行写成 `(层级, [语句])`，从第 0 层开始。行号从 1 自动递增，每深入一层缩进 1.5 个汉字符并增加一条引导线。语句可包含行内公式和加粗的关键字。
 
 ```typst
-#import "@local/nju-thesis:0.10.6": algorithm
+#import "@local/nju-thesis:0.10.7": algorithm
 
 @alg:count 统计超过阈值的测量值个数。
 
@@ -323,7 +323,7 @@ fonts: (
 )) <alg:count>
 ```
 
-算法编号与标题之间空一个汉字符宽度（12 磅）。算法按章单独编号，如“算法 3.1”和“算法 A.1”。可通过 `number: "3.1"` 指定显示编号，引用同步显示该编号，自动计数仍前进一位。算法不列入附表清单。长算法跨页重复标题，行号连续。
+算法编号和标题自动加粗，两者之间空一个汉字符宽度（12 磅）。算法按章单独编号，如“算法 3.1”和“算法 A.1”。可通过 `number: "3.1"` 指定显示编号，引用同步显示该编号，自动计数仍前进一位。算法不列入附表清单。长算法跨页时，续页重复加粗的编号和标题，行号连续。
 
 算法块与上下正文各空一行（20 磅）。与标题相邻时取两者段距的较大值。标题格上下各留 3 磅，语句格上下各留 2 磅，均为表内留白。
 
@@ -360,11 +360,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.10.5` 更新到 `0.10.6`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.10.6` 更新到 `0.10.7`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.10.5
+./scripts/uninstall-local.ps1 -Version 0.10.6
 ./scripts/install-local.ps1
 ```
 
