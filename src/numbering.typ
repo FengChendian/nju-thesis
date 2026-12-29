@@ -11,8 +11,8 @@
   counter(math.equation).update(0)
 }
 
-// 图表编号形如 1.2；附录自动变为 A.2。
-#let item-number-at(loc, n, separator: ".") = {
+// 图、表、算法和公式共用章号格式，分别计数。附录中的 1.2 变为 A.2。
+#let item-number-at(loc, n) = {
   let chapters = counter(heading).at(loc)
   let chapter = if chapters.len() == 0 { 1 } else { chapters.first() }
   let prefix = if thesis-part.at(loc) == "appendix" {
@@ -20,11 +20,10 @@
   } else {
     str(chapter)
   }
-  prefix + separator + str(n)
+  prefix + "." + str(n)
 }
 
 #let chapter-item-number(n) = context item-number-at(here(), n)
-#let algorithm-number(n) = context item-number-at(here(), n, separator: "-")
 
 #let equation-number(n) = context {
   [(#chapter-item-number(n))]
@@ -36,15 +35,13 @@
   item-number-at(loc, item.counter.at(loc).first())
 }
 
-// 只接管使用模板编号的图表和公式，保留链接和自定义前缀。
+// 只接管使用模板编号的图表、算法和公式，保留链接和自定义前缀。
 #let chapter-item-ref(it) = {
   let target = it.element
   if target == none { return it }
   let loc = target.location()
   let number = if target.func() == figure and target.numbering == chapter-item-number {
     figure-number(target)
-  } else if target.func() == figure and target.numbering == algorithm-number {
-    item-number-at(loc, target.counter.at(loc).first(), separator: "-")
   } else if target.func() == math.equation and target.numbering == equation-number {
     item-number-at(loc, counter(math.equation).at(loc).first())
   } else {

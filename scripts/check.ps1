@@ -81,7 +81,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.10.4": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
+#import "@local/nju-thesis:0.10.6": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -494,14 +494,20 @@ $ ROWS $
 #show: front-matter
 // 在编号末尾和题名开头标记字框边界，不把字形自身的留白计入间距。
 #let mark(key) = box(width: 0pt, metadata(key))
-#show regex("1[.-]1"): it => it + mark("number-end")
+#show regex("1[.]1"): it => it + mark("number-end")
 #show regex("南京大学标识示例|样品温度|统计超过"): it => mark("name-start") + it
 #list-of-figures()
 #list-of-tables()
 #show: main-matter
+// 正文另用黑体，确保图表与算法使用独立的仿宋配置。
+#set text(font: "SimHei")
+#show regex("示意|南京大学标识示例|补充说明|样品温度|列名|数据|资料来源|统计超过|返回"): it => context {
+  assert.eq(text.font, ("times new roman", "fangsong"), message: it.text)
+  it
+}
 = 测试
-#thesis-figure([示意], kind: image, title: [南京大学标识示例])
-#figure(three-line-table(columns: (180pt,), header: ([列名],), rows: ([数据],) * 42),
+#thesis-figure([示意], kind: image, title: [南京大学标识示例], content: [补充说明])
+#figure(three-line-table(columns: (180pt,), header: ([列名],), rows: ([数据],) * 42, source: [示例]),
   kind: table, caption: [样品温度])
 #pagebreak()
 #algorithm([统计超过阈值的测量值个数], ((0, [返回]),) * 42)
@@ -663,7 +669,7 @@ $ ROWS $
   near(steps.find(p => p.page == 3).y, 122.30pt)
   near(pos("last-algo").first().y, 458.65pt)
   for (i, p) in pos("level").enumerate() { near(p.x - 26mm, 36pt + i * 18pt) }
-  assert.eq(query(<algo-ref>).map(it => it.value), ("1-1", "1-3", "2-1", "7-9", "2.1", "A-1"))
+  assert.eq(query(<algo-ref>).map(it => it.value), ("1.1", "1.3", "2.1", "7-9", "2.1", "A.1"))
 }
 '@
         & typst eval $algorithmCheck --in algorithm.typ @packageArgs | Out-Null

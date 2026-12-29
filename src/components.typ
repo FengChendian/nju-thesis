@@ -1,4 +1,4 @@
-#import "numbering.typ": algorithms, algorithm-number
+#import "numbering.typ": algorithms, chapter-item-number
 #import "theme.typ": caption-gap, caption-separator
 
 // 正文组段前识别这个标记。标题后等没有上文可接的位置才需要抵消首行缩进。
@@ -130,7 +130,7 @@
     assert(type(level) == int and level >= 0, message: "算法层级必须是非负整数。")
     depth = calc.max(depth, level)
   }
-  let fmt = if number == auto { algorithm-number } else { _ => number }
+  let fmt = if number == auto { chapter-item-number } else { _ => number }
   let gutter = calc.max(2em, (0.6 + 0.4 * str(body.len()).len()) * 1em)
   let columns = (gutter,) + (1.5em,) * depth + (1fr,)
   let span = columns.len()

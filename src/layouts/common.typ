@@ -92,7 +92,8 @@
   show table: set block(spacing: figure-spacing)
   show algorithms: set block(breakable: true)
   set figure.caption(separator: caption-separator)
-  show figure.caption: set text(font: config.fonts.fang, size: 12pt, weight: "bold")
+  show figure: set text(font: config.fonts.fang)
+  show figure.caption: set text(size: 12pt, weight: "bold")
   show figure.where(kind: image): set figure(supplement: [图])
   // 图序、标题和说明共用单倍行框，图片与行框之间的间距由 figure.gap 控制。
   let image-caption = figure.caption.where(kind: image)
@@ -103,9 +104,8 @@
   show tables: set block(breakable: true)
   show tables: set figure.caption(position: top)
   let table-content = selector(table).or(tables)
-  show table-content: set text(font: config.fonts.song, size: 12pt, ..single-line())
+  show table-content: set text(font: config.fonts.fang, size: 12pt, ..single-line())
   show table-content: set par(first-line-indent: 0pt, leading: 0pt, spacing: 0pt, justify: false)
-  show figure.caption.where(kind: table): set text(font: config.fonts.song, size: 12pt, weight: "bold")
   // 页底放不下表头时，首题也应随表头移到下一页。
   show figure.caption.where(kind: table): it => block(sticky: true, breakable: false, spacing: 0pt, {
     if it.numbering != none {
