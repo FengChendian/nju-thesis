@@ -4,16 +4,21 @@
 
 ## 安装与使用
 
-在本仓库根目录运行 PowerShell：
+可从任意目录安装。在 PowerShell 中用 `&` 调用脚本的完整路径，将示例路径替换为本机仓库路径：
 
 ```powershell
-./scripts/install-local.ps1
-typst init @local/nju-thesis:0.9.2 ../my-thesis
-Set-Location ../my-thesis
+& 'D:\path\to\big_thesis_template\scripts\install-local.ps1'
+```
+
+如果已在仓库根目录，可简写为 `./scripts/install-local.ps1`。安装后，在希望存放论文的目录中运行：
+
+```powershell
+typst init @local/nju-thesis:0.10.4 my-thesis
+Set-Location my-thesis
 typst compile main.typ
 ```
 
-默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.9.2/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
+默认安装位置为 `%APPDATA%/typst/packages/local/nju-thesis/0.10.4/`。`typst info` 可查看本机实际包路径。安装脚本按 `typst.toml` 中的名称和版本复制包文件；同版本重新安装会覆盖同名文件，不删除目标目录中的其他文件。
 
 在生成的项目中：
 
@@ -28,10 +33,12 @@ typst compile main.typ
 
 ### 卸载
 
+以下示例在仓库根目录运行。在其他目录中可同样用 `&` 调用卸载脚本的完整路径。安装、卸载的 `-PackagePath` 如果使用相对路径，均以调用时 PowerShell 的当前目录为准。跨目录操作同一个自定义包目录时，建议使用绝对路径。
+
 ```powershell
 ./scripts/uninstall-local.ps1
 # 升级后指定卸载旧版本：
-./scripts/uninstall-local.ps1 -Version 0.9.1
+./scripts/uninstall-local.ps1 -Version 0.10.3
 # 自定义包目录需与安装时一致：
 ./scripts/uninstall-local.ps1 -PackagePath .build/packages
 # 只预览将删除的版本：
@@ -43,7 +50,7 @@ typst compile main.typ
 ## 最小用法
 
 ```typst
-#import "@local/nju-thesis:0.9.2": thesis, main-matter
+#import "@local/nju-thesis:0.10.4": thesis, main-matter
 
 #show: thesis.with(
   title: "论文题目",
@@ -110,7 +117,7 @@ typst compile main.typ
 以下内容接在 `#show: thesis.with(...)` 后。先导入需要的内容函数，再按阅读顺序调用：
 
 ```typst
-#import "@local/nju-thesis:0.9.2": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
+#import "@local/nju-thesis:0.10.4": cover, defense, title-page, declaration, front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
 
 #cover(
   student-id: "DGXXXXXXXX",
@@ -183,7 +190,7 @@ typst compile main.typ
 在章节文件中导入 `noindent`。普通正文之间的 `#noindent` 会在同一段内顶格换行，前面已经写了 `\` 时只换行一次。独立公式后的 `#noindent` 则让说明另起一段，首行顶格。
 
 ```typst
-#import "@local/nju-thesis:0.9.2": noindent
+#import "@local/nju-thesis:0.10.4": noindent
 
 第一行文字。\
 #noindent 这一行仍属于第一段。
@@ -264,7 +271,7 @@ fonts: (
 章节文件有独立的变量作用域，需要用到组件时自行从包导入；主文件的导入不会自动传递给 `include` 的文件。
 
 ```typst
-#import "@local/nju-thesis:0.9.2": thesis-figure, three-line-table
+#import "@local/nju-thesis:0.10.4": thesis-figure, three-line-table
 
 #thesis-figure(
   image("../figures/nju-logo.jpg", width: 45mm),
@@ -273,7 +280,9 @@ fonts: (
 ) <fig:example>
 ```
 
-`thesis-figure(body, title: none, content: none, ..args)` 用 `title` 设置图题，有补充说明时再传入 `content`。标题加粗，说明紧跟标题，使用常规字重。其他参数转交内置 `figure`。
+图序与图名、表序与表名之间均空一个汉字符宽度（12 磅），续表和图表清单同样适用。插图和表格整体与上下正文各空一行（20 磅）。图片到下方图题、表题到下方表格均留 12 磅。表格带资料来源时，表格底线到资料来源留 6 磅，资料来源到正文留 20 磅。
+
+`thesis-figure(body, title: none, content: none, ..args)` 用 `title` 设置图题，有补充说明时再传入 `content`。图序、标题和补充说明同段居中排印，使用单倍行距。图序和标题加粗，说明紧跟标题，使用常规字重。其他参数转交内置 `figure`。
 
 从旧版升级时，将 `thesis-figure` 的 `caption` 改为 `title`。直接调用 Typst 内置 `figure` 时仍使用 `caption`。
 
@@ -293,6 +302,30 @@ fonts: (
 ```
 
 `source` 可省略。填写时只写来源内容，模板在末页表下左对齐排印“资料来源：”及其内容。单元格默认上下、左右居中。长说明可用 `table.cell(align: left + horizon)[#set par(justify: true); 说明文字]`，并为该列指定宽度。必要时可在 `rows` 中加入 `table.hline` 辅助线。复杂表格可自行使用原生 `table` 并设置线条和续页格式。详见[表格规范](docs/format.md#表格)。
+
+## 算法伪代码
+
+`algorithm(title, body, number: auto)` 直接生成带标题的三线表。每一行写成 `(层级, [语句])`，从第 0 层开始。行号从 1 自动递增，每深入一层缩进 1.5 个汉字符并增加一条引导线。语句可包含行内公式和加粗的关键字。
+
+```typst
+#import "@local/nju-thesis:0.10.4": algorithm
+
+@alg:count 统计超过阈值的测量值个数。
+
+#algorithm([统计超过阈值的测量值个数], (
+  (0, [$c <- 0$]),
+  (0, [*for* $i <- 1$ *to* $n$ *do*]),
+  (1, [*if* $x_i > t$ *then*]),
+  (2, [$c <- c + 1$]),
+  (1, [*end if*]),
+  (0, [*end for*]),
+  (0, [*return* $c$]),
+)) <alg:count>
+```
+
+算法编号与标题之间空一个汉字符宽度（12 磅）。算法按章单独编号，如“算法 2-1”和“算法 A-1”。可通过 `number: "3-1"` 指定显示编号，引用同步显示该编号，自动计数仍前进一位。算法不列入附表清单。长算法跨页重复标题，行号连续。
+
+算法块与上下正文各空一行（20 磅）。与标题相邻时取两者段距的较大值。标题格上下各留 3 磅，语句格上下各留 2 磅，均为表内留白。
 
 ## 项目结构与开发
 
@@ -327,11 +360,11 @@ try {
 }
 ```
 
-代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.9.1` 更新到 `0.9.2`：
+代码更新完成后按 `agents.md` 递增版本，同步所有版本引用，先运行隔离检查，再卸载旧版本并默认安装新版本。例如本次从 `0.10.3` 更新到 `0.10.4`：
 
 ```powershell
 ./scripts/check.ps1
-./scripts/uninstall-local.ps1 -Version 0.9.1
+./scripts/uninstall-local.ps1 -Version 0.10.3
 ./scripts/install-local.ps1
 ```
 

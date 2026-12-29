@@ -1,15 +1,18 @@
 // 前置、正文和附录的编号状态。
 #let thesis-part = state("nju-thesis-part", "front")
 
-// 每章重置图、表和公式计数器。
+#let algorithms = figure.where(kind: "algorithm")
+
+// 每章重置图、表、算法和公式计数器。
 #let reset-chapter-counters() = {
   counter(figure.where(kind: image)).update(0)
   counter(figure.where(kind: table)).update(0)
+  counter(algorithms).update(0)
   counter(math.equation).update(0)
 }
 
 // 图表编号形如 1.2；附录自动变为 A.2。
-#let item-number-at(loc, n) = {
+#let item-number-at(loc, n, separator: ".") = {
   let chapters = counter(heading).at(loc)
   let chapter = if chapters.len() == 0 { 1 } else { chapters.first() }
   let prefix = if thesis-part.at(loc) == "appendix" {
@@ -17,10 +20,11 @@
   } else {
     str(chapter)
   }
-  prefix + "." + str(n)
+  prefix + separator + str(n)
 }
 
 #let chapter-item-number(n) = context item-number-at(here(), n)
+#let algorithm-number(n) = context item-number-at(here(), n, separator: "-")
 
 #let equation-number(n) = context {
   [(#chapter-item-number(n))]
@@ -39,6 +43,8 @@
   let loc = target.location()
   let number = if target.func() == figure and target.numbering == chapter-item-number {
     figure-number(target)
+  } else if target.func() == figure and target.numbering == algorithm-number {
+    item-number-at(loc, target.counter.at(loc).first(), separator: "-")
   } else if target.func() == math.equation and target.numbering == equation-number {
     item-number-at(loc, counter(math.equation).at(loc).first())
   } else {

@@ -5,4 +5,4 @@
 #import "src/pages/title.typ": title-page
 #import "src/pages/declaration.typ": declaration
 #import "src/sections.typ": front-matter, abstract-zh, abstract-en, contents, list-of-figures, list-of-tables, main-matter, references, appendices, acknowledgements
-#import "src/components.typ": noindent, thesis-figure, three-line-table
+#import "src/components.typ": noindent, thesis-figure, three-line-table, algorithm

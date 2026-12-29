@@ -18,9 +18,30 @@ $manifest = Get-Content -Raw -LiteralPath (Join-Path $sourceRoot 'typst.toml')
 $packageName = [regex]::Match($manifest, '(?m)^name\s*=\s*"([^"]+)"').Groups[1].Value
 $packageVersion = [regex]::Match($manifest, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
 $packageArgs = @('--package-path', $packagePath)
-if ($PackageCachePath) { $packageArgs += @('--package-cache-path', $PackageCachePath) }
+if ($PackageCachePath) {
+    # 后续会切换到初始化的论文目录，先按调用位置解析缓存路径。
+    $packageArgs += @('--package-cache-path', $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PackageCachePath))
+}
 
 function Invoke-TemplateChecks {
+    # 在临时目录内模拟 PowerShell 切换目录后，进程仍停在原位置的情形。
+    $processDir = [Environment]::CurrentDirectory
+    $other = New-Item -ItemType Directory -Path (Join-Path $checkRoot 'other dir') -Force
+    Push-Location -LiteralPath $checkRoot
+    try {
+        [Environment]::CurrentDirectory = $other.FullName
+        & (Join-Path $PSScriptRoot 'install-local.ps1') -PackagePath './packages'
+        if (-not (Test-Path -LiteralPath (Join-Path $packagePath "local/$packageName/$packageVersion/typst.toml"))) {
+            throw 'Relative installation did not use the PowerShell working directory.'
+        }
+        & (Join-Path $PSScriptRoot 'uninstall-local.ps1') -PackagePath './packages'
+        if (Test-Path -LiteralPath (Join-Path $packagePath "local/$packageName/$packageVersion")) {
+            throw 'Relative uninstall did not use the PowerShell working directory.'
+        }
+    } finally {
+        [Environment]::CurrentDirectory = $processDir
+        Pop-Location
+    }
     & (Join-Path $PSScriptRoot 'install-local.ps1') -PackagePath $packagePath
     # 模拟升级前的已安装版本，验证指定旧版本卸载不会影响新版本。
     $oldVersion = '0.0.0'
@@ -60,7 +81,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.9.2": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure
+#import "@local/nju-thesis:0.10.4": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -386,8 +407,8 @@ $ ROWS $
   near(step("cell", n: 2), 18.6pt)
   near(step("src"), 13.68pt)
   near(pos("post").first().y - pos("src").last().y, 43.08pt)
-  // 来源后接正文比接节标题少 12pt，防止只删除来源段后而未将它移到表外。
-  near(step("after"), 43.08pt - 12pt)
+  // 来源后接正文留 20pt，接一级节标题取 max(20pt, 24pt)。
+  near(step("after"), 39.08pt)
   near(step("wrap"), 20.76pt)
   let heads = pos("last").filter(p => p.y < 30mm)
   assert.eq(heads.len(), 2)
@@ -412,6 +433,98 @@ $ ROWS $
         & typst eval $wordCheck --in word.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Word line height, header, footnote, table or bibliography regression.' }
 
+        # 用图片和表格的实际起点测量块间距，基线处扣除行框内的留白。
+        ($preamble + ", three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+#let sample() = three-line-table(columns: 1, header: ([样品温度测量结果],), rows: ([数据],))
+#let numbered() = figure(sample(), kind: table, caption: [示例表格])
+图#metadata("before")前正文
+#thesis-figure(image("figures/nju-logo.jpg", height: 40pt),
+  title: [图#metadata("title-first")题首行\ 图#metadata("title-next")题续行。],
+  content: [补#metadata("caption")充说明。\ 说#metadata("caption-next")明第二行。])
+图#metadata("between")后正文
+#numbered()
+表#metadata("after")后正文
+#sample()
+独#metadata("plain")立表后
+#numbered()
+#algorithm([计数], ((0, [计数加一]),))
+#pagebreak()
+#numbered()
+#for _ in range(28) { [换页测试]; parbreak() }
+#numbered()
+'@) | Set-Content -Encoding utf8 figure-spacing.typ
+        $figureSpacingCheck = @'
+{
+  let near(a, b) = assert(calc.abs(a - b) < 0.2pt, message: repr((a, b)))
+  let y(key) = query(metadata.where(value: key)).first().location().position().y
+  let points(kind) = query(kind).map(it => it.location().position())
+  let photo = points(image).first()
+  let captions = points(figure.caption)
+  let tables = points(table)
+  near(photo.y - y("before") - 3.9pt, 20pt)
+  near(captions.first().y - photo.y - 40pt, 12pt)
+  // Word 16，兼容模式 15，无网格。12pt 仿宋单倍行距，首行基线距行顶约 12.1pt。
+  near(y("title-first") - captions.first().y, 12.1pt)
+  near(y("title-next") - y("title-first"), 15.6pt)
+  near(y("caption") - y("title-next"), 0pt)
+  near(y("caption-next") - y("caption"), 15.6pt)
+  near(y("between") - y("caption-next"), 39.48pt)
+  near(captions.at(1).y - y("between") - 3.9pt, 20pt)
+  // 表题单倍行高 15.6pt。两行单元格各有上下 3pt 留白，三条横线共 4pt。
+  let height = 2 * (15.6pt + 6pt) + 4pt
+  // 让表头宽于表题。自动列宽为八个汉字加两侧各 6pt，横线不能将表格撑满版心。
+  near(tables.first().x, 105mm - 54pt)
+  near(tables.first().y - captions.at(1).y - 15.6pt, 12pt)
+  near(y("after") - tables.first().y - height - 16.1pt, 20pt)
+  near(tables.at(1).y - y("after") - 3.9pt, 20pt)
+  near(y("plain") - tables.at(1).y - height - 16.1pt, 20pt)
+  near(tables.at(3).y - tables.at(2).y - height, 20pt)
+  // 手动分页与自然分页后，页首先排表题，不额外插入空行。
+  assert.eq(captions.map(p => p.page), (1, 1, 1, 2, 3))
+  for p in captions.slice(-2) { near(p.y, 30mm) }
+}
+'@
+        & typst eval $figureSpacingCheck --in figure-spacing.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Figure, table or adjacent block spacing regression.' }
+
+        ($preamble + ", front-matter, list-of-figures, list-of-tables, three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: front-matter
+// 在编号末尾和题名开头标记字框边界，不把字形自身的留白计入间距。
+#let mark(key) = box(width: 0pt, metadata(key))
+#show regex("1[.-]1"): it => it + mark("number-end")
+#show regex("南京大学标识示例|样品温度|统计超过"): it => mark("name-start") + it
+#list-of-figures()
+#list-of-tables()
+#show: main-matter
+= 测试
+#thesis-figure([示意], kind: image, title: [南京大学标识示例])
+#figure(three-line-table(columns: (180pt,), header: ([列名],), rows: ([数据],) * 42),
+  kind: table, caption: [样品温度])
+#pagebreak()
+#algorithm([统计超过阈值的测量值个数], ((0, [返回]),) * 42)
+'@) | Set-Content -Encoding utf8 caption-gap.typ
+        $captionGapCheck = @'
+{
+  let points(key) = query(metadata.where(value: key)).map(m => m.location().position())
+  let ends = points("number-end")
+  let starts = points("name-start")
+  // 清单各一条，正文图题一条，首表和续表、算法首页和续页各一条。
+  assert.eq(ends.len(), 7)
+  assert.eq(starts.len(), ends.len())
+  for (end, start) in ends.zip(starts) {
+    assert.eq(start.page, end.page)
+    assert.eq(start.y, end.y)
+    assert(calc.abs(start.x - end.x - 12pt) < 0.01pt, message: repr((end, start)))
+  }
+}
+'@
+        & typst eval $captionGapCheck --in caption-gap.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Figure, table, algorithm or list number-to-title gap regression.' }
+
+
         # 用真实分页验证续题、表头和表号。表题、表头中的标记应在每页各出现一次。
         ($preamble + ", three-line-table`n#show: thesis.with(`n" + $paperInfo + @'
 )
@@ -424,12 +537,12 @@ $ ROWS $
 #figure(
   three-line-table(
     columns: (100pt, 120pt),
-    header: ([样品#check-style()#metadata("head")], [温度 T / °C]),
-    rows: range(82).map(i => (str(i), [20#check-style()])).flatten(),
+    header: ([样#metadata("head")品#check-style()], [温度 T / °C]),
+    rows: range(82).map(i => (str(i), [2#metadata("data")0#check-style()])).flatten(),
     source: [模拟数据。#check-style(size: 10.5pt)],
   ),
   kind: table,
-  caption: [样品温度#check-style(weight: "bold")#metadata("title")],
+  caption: [样品#metadata("title")温度\ 表题#metadata("title-next")续行#check-style(weight: "bold")],
 )
 '@) | Set-Content -Encoding utf8 continued-table.typ
         $facts = & typst eval '(query(figure.where(kind: table)).len(), query(metadata.where(value: "head")).map(it => it.location().page()), query(metadata.where(value: "title")).map(it => it.location().page()))' --in continued-table.typ @packageArgs
@@ -438,6 +551,28 @@ $ ROWS $
         if ($tableCount -ne 1 -or $heads.Count -lt 3 -or ($heads -join ',') -ne ($titles -join ',') -or ($heads -join ',') -ne (1..$heads.Count -join ',')) {
             throw "Continued table numbering, caption or header regression: $facts"
         }
+        $continuedSpacing = @'
+{
+  let pos(key) = query(metadata.where(value: key)).map(m => m.location().position())
+  let rows = pos("data")
+  let next-lines = pos("title-next")
+  assert.eq(next-lines.len(), pos("title").len())
+  for (i, (title, head)) in pos("title").zip(pos("head")).enumerate() {
+    let last = next-lines.at(i)
+    assert.eq(last.page, title.page)
+    assert(calc.abs(last.y - title.y - 15.6pt) < 0.2pt)
+    // 题末行高 + 题后距 + 顶线 + 表头上留白。
+    assert(calc.abs(head.y - last.y - (15.6pt + 12pt + 1.5pt + 3pt)) < 0.2pt)
+    if i > 0 { assert(calc.abs(title.y - 30mm - 12.1pt) < 0.2pt) }
+    // Word 的表头到首行数据基线距，首页含 1pt 栏目线，续页不另计。
+    let first = rows.find(row => row.page == head.page)
+    let step = if i == 0 { 22.6pt } else { 21.6pt }
+    assert(calc.abs(first.y - head.y - step) < 0.2pt)
+  }
+}
+'@
+        & typst eval $continuedSpacing --in continued-table.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Continued table caption spacing regression.' }
 
         # 独立检查封面每行题目都有底线，且下一页仍从第 2 页开始。
         foreach ($title in @('短题目', '基于机器学习的图像识别与分类方法研究', '基于过渡金属氧化物忆阻器的物理计算及应用研究')) {
@@ -471,6 +606,68 @@ $ ROWS $
         if ($LASTEXITCODE -ne 0) { throw 'Compilation with all optional parts disabled failed.' }
         $firstPage = & typst eval 'query(heading).first().location().page()' --in minimal.typ @packageArgs
         if ($LASTEXITCODE -ne 0 -or [int]$firstPage -ne 1) { throw 'thesis generated unrequested pages.' }
+
+        # Word 16，兼容模式 15，无文档网格。标记文字基线，分别检查块外段距和表内留白。
+        ($minimal + @'
+#let rows = (
+  (0, [初#metadata("step")始化计数器]),
+  (0, [逐#metadata("step")个检查元素\ 若#metadata("step")为正数则计数]),
+  (0, [返#metadata("step")回结果]),
+)
+#let title = [统#metadata("algo-title")计正数]
+正文前段。\ 正#metadata("before-algo")文续行。
+
+#algorithm(title, rows) <alg:first>
+
+正#metadata("after-algo")文后段。
+
+== 节#metadata("section")标题
+#algorithm(title, rows)
+== 下#metadata("section")节标题
+#pagebreak()
+#algorithm(title, rows + (rows.last(),) * 45) <alg:long>
+末#metadata("last-algo")页正文。
+
+= 后章
+#algorithm([嵌套], range(4).map(i => (i, [语#metadata("level")句]))) <alg:next>
+#algorithm([自定], ((0, [返回]),), number: "7-9") <alg:manual>
+#figure(table([甲]), caption: [普通表]) <tbl:independent>
+#[
+  #show regex("[0-9A]+[-.][0-9]+"): it => { [#metadata(it.text)<algo-ref>]; it }
+  见@alg:first、@alg:long、@alg:next、@alg:manual、@tbl:independent、@alg:appendix。
+]
+#appendices[
+= 附录示例
+#algorithm([附录算法], rows) <alg:appendix>
+]
+'@) | Set-Content -Encoding utf8 algorithm.typ
+        $algorithmCheck = @'
+{
+  let pos(key) = query(metadata.where(value: key)).map(m => m.location().position())
+  let near(a, b) = assert(calc.abs(a - b) < 0.2pt, message: repr((a, b)))
+  let titles = pos("algo-title")
+  let steps = pos("step")
+  let after = pos("after-algo").first()
+  near(titles.first().y - pos("before-algo").first().y, 40.64pt)
+  near(steps.first().y - titles.first().y, 21.60pt)
+  near(steps.at(2).y - steps.at(1).y, 15.60pt)
+  near(after.y - steps.at(3).y, 43.04pt)
+  near(after.x - 26mm, 24pt + 12pt)
+  near(titles.at(1).y - pos("section").first().y, 40.52pt)
+  near(pos("section").last().y - steps.at(7).y, 47.04pt)
+  assert.eq(titles.map(p => p.page), (1, 1, 2, 3))
+  near(titles.at(2).y, 101.66pt)
+  near(titles.at(3).y, 101.66pt)
+  // 第 2 页放下 32 行，第 2 行分两行排印。续页从行号 33 开始。
+  assert.eq(steps.filter(p => p.page == 2).len(), 33)
+  near(steps.find(p => p.page == 3).y, 122.30pt)
+  near(pos("last-algo").first().y, 458.65pt)
+  for (i, p) in pos("level").enumerate() { near(p.x - 26mm, 36pt + i * 18pt) }
+  assert.eq(query(<algo-ref>).map(it => it.value), ("1-1", "1-3", "2-1", "7-9", "2.1", "A-1"))
+}
+'@
+        & typst eval $algorithmCheck --in algorithm.typ @packageArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Algorithm spacing, pagination, indentation or reference regression.' }
 
         # 只采集引用排出的文字，避免把图题、表题误当成引用。图和表分别计数。
         ($minimal + @'
@@ -731,6 +928,9 @@ $ x = 1 $
 
         $invalidCases = @(
             @{ Name = 'removed-figure-caption'; Options = ''; Content = '#thesis-figure([甲], caption: [旧图题])'; Expected = '请改用 title' },
+            @{ Name = 'empty-algorithm'; Options = ''; Content = '#algorithm([空], ())'; Expected = '至少需要一行' },
+            @{ Name = 'invalid-algorithm-row'; Options = ''; Content = '#algorithm([缺少语句], ((1,),))'; Expected = '层级, 语句' },
+            @{ Name = 'invalid-algorithm-level'; Options = ''; Content = '#algorithm([错误缩进], ((-1, [返回]),))'; Expected = '非负整数' },
             @{ Name = 'invalid-anonymous'; Options = 'anonymous: "false",'; Content = ''; Expected = 'anonymous' },
             @{ Name = 'unknown-field'; Options = 'studnet-id: "typo",'; Content = ''; Expected = 'studnet-id' },
             @{ Name = 'missing-title'; Options = ''; Content = ''; EmptyTitle = $true; Expected = 'title' },

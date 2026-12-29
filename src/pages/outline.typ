@@ -1,5 +1,6 @@
 #import "../numbering.typ": figure-number, chapter-numbering, appendix-numbering
 #import "../utils.typ": running-title, section-title
+#import "../theme.typ": caption-separator
 
 #let contents-size = 12pt
 #let min-number-width = 3 * contents-size
@@ -64,7 +65,7 @@
   let number = figure-number(item)
   let supplement = if item.kind == image { [图] } else { [表] }
   block(width: 100%, above: 0.5em, below: 0.5em)[
-    #link(location)[#supplement #number #h(0.5em) #item.caption.body]
+    #link(location)[#supplement #number#caption-separator#item.caption.body]
     #box(width: 1fr, it.fill)
     #numbering("1", counter(page).at(location).first())
   ]

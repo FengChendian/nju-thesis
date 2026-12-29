@@ -1,7 +1,7 @@
-#import "../numbering.typ": thesis-part, appendix-numbering, chapter-item-number, chapter-numbering, equation-number
+#import "../numbering.typ": thesis-part, appendix-numbering, chapter-item-number, chapter-numbering, equation-number, algorithms
 #import "../utils.typ": render-heading
 #import "../components.typ": join-continuations, multiline-equation
-#import "../theme.typ": body-leading, page-margin, header-edge, footer-edge, fixed-line, single-line
+#import "../theme.typ": body-leading, figure-spacing, caption-gap, caption-separator, page-margin, header-edge, footer-edge, fixed-line, single-line
 
 // 以物理页判断左右，避免罗马页码与正文页码重置影响奇偶性。
 #let page-header(config, part) = context {
@@ -86,21 +86,22 @@
   let standalone = selector(figure).or(raw.where(block: true))
   show standalone: set text(top-edge: "cap-height", bottom-edge: "baseline")
   show standalone: set par(leading: body-leading, spacing: body-leading)
-  set figure(numbering: chapter-item-number, gap: 12pt)
-  show figure: set block(above: 1.95em, below: 1.95em)
-  set figure.caption(separator: [  ])
+  // 图、表和算法的外距参与相邻段距合并。表题与资料来源都计入表格整体。
+  set figure(numbering: chapter-item-number, gap: caption-gap)
+  show figure: set block(spacing: figure-spacing)
+  show table: set block(spacing: figure-spacing)
+  show algorithms: set block(breakable: true)
+  set figure.caption(separator: caption-separator)
   show figure.caption: set text(font: config.fonts.fang, size: 12pt, weight: "bold")
   show figure.where(kind: image): set figure(supplement: [图])
+  // 图序、标题和说明共用单倍行框，图片与行框之间的间距由 figure.gap 控制。
+  let image-caption = figure.caption.where(kind: image)
+  show image-caption: set text(..single-line())
+  show image-caption: set par(first-line-indent: 0pt, leading: 0pt, spacing: 0pt, justify: false)
   let tables = figure.where(kind: table)
-  show tables: set figure(supplement: [表], gap: 6pt)
-  show tables: set block(above: 12pt, breakable: true)
-  // 资料来源属于表尾，但它的段后距须参与表外相邻块的合并。
-  show tables: it => context {
-    let has-source = query(metadata.where(value: ("nju-table-source", it.location()))).len() > 0
-    set block(below: if has-source { 12pt } else { 0pt })
-    it
-  }
-  show tables: set figure.caption(position: top, separator: h(1em))
+  show tables: set figure(supplement: [表])
+  show tables: set block(breakable: true)
+  show tables: set figure.caption(position: top)
   let table-content = selector(table).or(tables)
   show table-content: set text(font: config.fonts.song, size: 12pt, ..single-line())
   show table-content: set par(first-line-indent: 0pt, leading: 0pt, spacing: 0pt, justify: false)

@@ -12,6 +12,9 @@
 
 #let body-size = 12pt
 #let body-leading = 1.26em
+#let figure-spacing = 20pt
+#let caption-gap = 12pt
+#let caption-separator = h(1em)
 #let page-margin = (top: 30mm, bottom: 25mm, inside: 26mm, outside: 26mm)
 #let header-edge = 20mm
 #let footer-edge = 17.5mm
@@ -25,7 +28,7 @@
   (top-edge: baseline, bottom-edge: baseline - height)
 }
 
-// 默认宋体、黑体的 Word 单倍行距约为 1.297em。字体上升部占 220/256，
+// 默认宋体、黑体、仿宋的 Word 单倍行距约为 1.297em。字体上升部占 220/256，
 // 额外行高在字框上下均分。纯西文 Times New Roman 用自身的上升部、行隙和下降部。
 #let single-line(latin: false) = {
   if latin {

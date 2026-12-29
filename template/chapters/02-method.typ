@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.9.2": noindent, thesis-figure, three-line-table
+#import "@local/nju-thesis:0.10.4": noindent, thesis-figure, three-line-table, algorithm
 
 = 研究方法
 
@@ -85,6 +85,22 @@ $ sum_(i=1)^n i = (n (n + 1)) / 2 $ <eq:sum>
 
 #noindent 其中，$n$ 为正整数。
 
+== 算法伪代码
+
+给定一组测量值 $x_1, dots, x_n$ 和阈值 $t$，@alg:count 统计严格超过阈值的测量值个数。
+
+#algorithm([统计超过阈值的测量值个数], (
+  (0, [$c <- 0$]),
+  (0, [*for* $i <- 1$ *to* $n$ *do*]),
+  (1, [*if* $x_i > t$ *then*]),
+  (2, [$c <- c + 1$]),
+  (1, [*end if*]),
+  (0, [*end for*]),
+  (0, [*return* $c$]),
+)) <alg:count>
+
+当测量值为 $3, 5, 8, 9$ 且阈值为 $5$ 时，只有 $8$ 和 $9$ 超过阈值，返回值为 $2$。
+
 == 本章小结
 
-本章给出了插图、表格、公式和交叉引用的基本写法。
+本章给出了插图、表格、算法伪代码、公式和交叉引用的基本写法。

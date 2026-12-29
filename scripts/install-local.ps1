@@ -12,7 +12,10 @@ $packageVersion = [regex]::Match($manifest, '(?m)^version\s*=\s*"([^"]+)"').Grou
 if ($packageName -notmatch '^[a-z][a-z0-9-]*$' -or $packageVersion -notmatch '^\d+\.\d+\.\d+$') {
     throw 'Invalid package name or version in typst.toml.'
 }
-$packageBase = [IO.Path]::GetFullPath($PackagePath)
+# Set-Location 只切换 PowerShell 的位置，进程工作目录可能仍指向别处。
+$provider = $drive = $null
+$packageBase = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PackagePath, [ref]$provider, [ref]$drive)
+if ($provider.Name -ne 'FileSystem') { throw 'PackagePath must be a file system path.' }
 $destination = [IO.Path]::GetFullPath((Join-Path $packageBase "local/$packageName/$packageVersion"))
 $separator = [IO.Path]::DirectorySeparatorChar
 if (-not $destination.StartsWith($packageBase.TrimEnd($separator) + $separator, [StringComparison]::OrdinalIgnoreCase)) {
