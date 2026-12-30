@@ -29,6 +29,13 @@
     content
   }
   show: note-style.with(config)
+  // 让原生中西文间距计入汉字的选区。隐藏的零字号西文只用于判断边界。
+  show: content => {
+    if not config.cjk-math-spacing { return content }
+    let boundary = hide(text(size: 0pt, tracking: 0pt)[A])
+    show math.equation.where(block: false): it => boundary + it + boundary
+    content
+  }
   set par(
     justify: true,
     leading: body-leading,

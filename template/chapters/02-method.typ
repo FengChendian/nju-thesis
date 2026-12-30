@@ -1,4 +1,4 @@
-#import "@local/nju-thesis:0.10.7": noindent, thesis-figure, three-line-table, algorithm
+#import "@local/nju-thesis:0.12.0": noindent, thesis-figure, three-line-table, algorithm
 
 = 研究方法
 
@@ -76,18 +76,18 @@
 公式按章连续编号，编号右对齐。公式前的正文、公式和公式后的说明各自成段。在说明前加 `#noindent` 可以让该段首行顶格。例如，@eq:sum 下方的说明写作：
 
 ```typst
-#noindent 其中，$n$ 为正整数。
+#noindent 其中，$n$为正整数。
 ```
 
-前 $n$ 个正整数之和为
+前$n$个正整数之和为
 
 $ sum_(i=1)^n i = (n (n + 1)) / 2 $ <eq:sum>
 
-#noindent 其中，$n$ 为正整数。
+#noindent 其中，$n$为正整数。
 
 == 算法伪代码
 
-给定一组测量值 $x_1, dots, x_n$ 和阈值 $t$，@alg:count 统计严格超过阈值的测量值个数。
+给定一组测量值$x_1, dots, x_n$和阈值$t$，@alg:count 统计严格超过阈值的测量值个数。
 
 #algorithm([统计超过阈值的测量值个数], (
   (0, [$c <- 0$]),
@@ -99,7 +99,7 @@ $ sum_(i=1)^n i = (n (n + 1)) / 2 $ <eq:sum>
   (0, [*return* $c$]),
 )) <alg:count>
 
-当测量值为 $3, 5, 8, 9$ 且阈值为 $5$ 时，只有 $8$ 和 $9$ 超过阈值，返回值为 $2$。
+当测量值为$3, 5, 8, 9$且阈值为$5$时，只有$8$和$9$超过阈值，返回值为$2$。
 
 == 本章小结
 

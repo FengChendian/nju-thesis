@@ -1,5 +1,7 @@
 #import "numbering.typ": reset-chapter-counters, thesis-part
 #import "theme.typ": fixed-line, single-line
+#import "components.typ": styled
+
 // 共享提交日期和页面专用日期使用相同校验。
 #let check-date(value, name: "date") = {
   assert(type(value) in (str, datetime), message: name + " 必须是日期字符串或 datetime。")
@@ -98,6 +100,28 @@
 // 标记实际起始页，供页眉查找本页或最近一页的标题。
 #let running-title(title) = [#metadata(title) <nju-running-title>]
 
+// 页眉单独测量章名。复制其中的公式，避免与目录和原标题共用定位标记。
+#let running-heading(item) = {
+  let kind = item.func()
+  if kind == math.equation and not item.at("block", default: false) {
+    return math.equation(block: false, numbering: none, item.body)
+  }
+  if kind == [].func() { return item.children.map(running-heading).join() }
+  if kind == styled { return styled(running-heading(item.child), item.styles) }
+  if (kind in (strong, emph, underline, highlight, link, par, box, block, align)
+    and item.has("body") and type(item.body) == content) {
+    let inner = running-heading(item.body)
+    if inner == item.body { return item }
+    let (body: _, ..fields) = item.fields()
+    if "label" in fields { let _ = fields.remove("label") }
+    let args = if kind == link { (fields.remove("dest"),) }
+      else if kind == align and "alignment" in fields { (fields.remove("alignment"),) }
+      else { () }
+    return kind(..args, ..fields, inner)
+  }
+  item
+}
+
 // 保留原生标题的目录、书签与计数器行为。
 #let render-heading(config, it, ..style) = {
   if it.level == 1 {
@@ -105,7 +129,7 @@
     reset-chapter-counters()
     // 在章标题处取号，避免跨页后读到节号或下一章的编号。
     context {
-      let title = it.body
+      let title = running-heading(it.body)
       if it.numbering != none and thesis-part.get() == "main" {
         title = numbering(it.numbering, ..counter(heading).get()) + h(1em) + title
       }

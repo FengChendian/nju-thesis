@@ -1,5 +1,5 @@
 // 在安装本地包后直接编译：typst compile main.typ
-#import "@local/nju-thesis:0.10.7": *
+#import "@local/nju-thesis:0.12.0": *
 #show: thesis.with(
   title: "基于××的××研究",
   title-en: "Research on ×× Based on ××",
@@ -10,6 +10,7 @@
   supervisor-en: "Prof. Example",
   date: "20XX 年 X 月 X 日",
   // fonts: (kai: ("Times New Roman", "KaiTi")),
+  cjk-math-spacing: true, // 汉字与行内公式之间使用原生中西文间距，设为 false 关闭。
   twoside: true,
   anonymous: false, // 匿名送审时设为 true，并自行检查正文和引用等内容。
   include-cover: true,

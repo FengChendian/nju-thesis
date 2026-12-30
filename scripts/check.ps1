@@ -81,7 +81,7 @@ function Invoke-TemplateChecks {
         $equationFacts | Set-Content -Encoding utf8 appendix.json
 
         $preamble = @'
-#import "@local/nju-thesis:0.10.7": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
+#import "@local/nju-thesis:0.12.0": thesis, cover, defense, title-page, declaration, main-matter, references, appendices, acknowledgements, abstract-en, abstract-zh, thesis-figure, algorithm
 '@
         $paperInfo = @'
   title: "Test thesis",
@@ -205,7 +205,7 @@ function Invoke-TemplateChecks {
 #noindent 直#mark;接续写。
 $ Y = W dot X $ <continued-equation>
 
-#noindent 其#mark;中，$W$ 为阵列的权重矩阵。\
+#noindent 其#mark;中，$W$为阵列的权重矩阵。\
 续#mark;行文字。
 
 下#mark;一段恢复缩进。
@@ -272,6 +272,139 @@ $ Y = W dot X $ <continued-equation>
           assert(calc.abs(pos.last().y - pos.first().y - 20pt) < 0.05pt)
         }' --in inline-math.typ @packageArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Inline math font or baseline spacing regression.' }
+
+        # 比较同一内容的自然宽度和排版宽度。标记置于整段样例两端，不打断公式与汉字。
+        ($preamble + ", front-matter, contents, list-of-figures, list-of-tables`n#show: thesis.with(`n" + $paperInfo + @'
+
+  ..if "default" in sys.inputs { (:) } else { (cjk-math-spacing: "on" in sys.inputs) },
+)
+#let probe(n, body, latin: false) = {
+  box(width: 0pt, context {
+    let gap = if "off" in sys.inputs and not latin { 0pt } else { 0.25em }
+    // 关闭原生混排测量基准宽度，否则 measure 也会给公式两侧的汉字加宽。
+    let base = text(cjk-latin-spacing: none, body)
+    [#metadata((measure(base).width + n * gap).to-absolute()) <gap-start>]
+  })
+  body
+  box(width: 0pt)[#metadata(none) <gap-end>]
+}
+#show: front-matter
+#abstract-zh[#probe(2)[摘$n$要]]
+#contents()
+#list-of-figures()
+#list-of-tables()
+#show: main-matter
+= 章$n$节
+== #probe(2)[节$n$题]
+#probe(2)[前$n$后]
+
+#probe(1)[其中，$n$为]
+
+#probe(1)[前$n$，后]
+
+#probe(0)[前（$n$）后]
+
+#probe(0)[前 $n$ 后]
+
+#probe(0)[A$n$B]
+
+#probe(0)[1$n$2]
+
+#probe(2)[前$n$、$m$后]
+
+#probe(2)[前$n$$x$后]
+
+#probe(2)[前$x_1$后]
+
+#probe(2)[*前*$n$后]。#footnote[#probe(2)[注$n$文]]
+
+#probe(2)[前#text(fill: blue)[$n$]后]
+
+#probe(2)[前#math.equation([n])后]
+
+#probe(2, latin: true)[前n后]
+
+// 整段关闭中西文混排时，两种间距一起关闭。
+#[
+  #set text(cjk-latin-spacing: none)
+  #probe(0)[前$n$后]，#probe(0, latin: true)[前n后]
+]
+
+#probe(0)[前“$n$”后]
+
+#figure(table(columns: 1, [#probe(2)[格$n$内]]), caption: [#probe(2)[表$n$题]])
+
+#thesis-figure(rect(), kind: image, title: [#probe(2)[图$n$题]])
+
+- #probe(2)[列$n$表]
+
+#algorithm([示例], ((0, [#probe(1)[返回$n$]]),))
+
+#block(width: 26pt, breakable: false)[
+  #set par(first-line-indent: 0pt, justify: false)
+  #set align(center)
+  #let mark = box(width: 0pt, context [#metadata(measure($n$).width)<wrap-edge>])
+  #mark;甲甲$n$后#mark
+
+  #mark;甲$n$后后#mark
+]
+
+#appendices[
+= 附录
+#probe(2)[前$n$后]
+]
+'@) | Set-Content -Encoding utf8 math-gaps.typ
+        $gapCheck = @'
+{
+  let starts = query(<gap-start>)
+  let ends = query(<gap-end>)
+  assert.eq(starts.len(), 29)
+  assert.eq(ends.len(), starts.len())
+  for (i, (a, b)) in starts.zip(ends).enumerate() {
+    let actual = b.location().position().x - a.location().position().x
+    assert(calc.abs(actual - a.value) < 0.05pt, message: repr((i, actual, a.value)))
+  }
+  // 宽 26pt，居中两行。两字行各余 1pt，公式行的宽度包含且只包含一个间距。
+  let marks = query(<wrap-edge>).map(m => m.location().position())
+  assert.eq(marks.len(), 4)
+  let gap = if "off" in sys.inputs { 0pt } else { 3pt }
+  let edge = (26pt - 12pt - query(<wrap-edge>).first().value - gap) / 2
+  for (i, x) in (1pt, 26pt - edge, edge, 25pt).enumerate() {
+    assert(calc.abs(marks.at(i).x - 26mm - x) < 0.05pt, message: repr(marks))
+    assert(calc.abs(marks.at(i).y - marks.first().y - i * 20pt) < 0.05pt)
+  }
+}
+'@
+        foreach ($mode in 'default', 'on', 'off') {
+            $result = & typst eval $gapCheck --in math-gaps.typ --input "$mode=true" @packageArgs 2>&1
+            if ($LASTEXITCODE -ne 0 -or ($result -join "`n") -match 'did not converge|did not stabilize') {
+                throw "Inline formula spacing regression ($mode): $result"
+            }
+        }
+
+        # 仅比较整行宽度不能区分独立的 h 和汉字本身的加宽。
+        # SVG 中“后”的字形在自身文字组内偏移 3pt，原生公式与普通数字应一致。
+        ($preamble + "`n#show: thesis.with(`n" + $paperInfo + @'
+)
+#show: main-matter
+#set page(header: none, footer: none)
+前2后
+
+前$2$后
+
+#context [前$2$后]
+
+#set text(cjk-latin-spacing: none)
+前$2$后
+'@) | Set-Content -Encoding utf8 math-selection.typ
+        & typst compile math-selection.typ math-selection.svg @packageArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Inline math selection sample failed.' }
+        [xml]$svg = Get-Content -Raw -LiteralPath math-selection.svg
+        $glyphs = $svg.SelectNodes("//*[local-name()='use']")
+        if ($glyphs.Count -ne 12 -or [double]$glyphs[2].x -ne 3 -or
+            $glyphs[5].x -ne $glyphs[2].x -or $glyphs[8].x -ne $glyphs[2].x -or [double]$glyphs[11].x -ne 0) {
+            throw 'Inline math spacing is not part of the adjacent CJK glyph run.'
+        }
 
         # Word 16 原生公式，兼容模式 15、无网格。由公式编号标记公式基线。
         ($preamble + ", noindent`n#show: thesis.with(`n" + $paperInfo + @'
@@ -935,6 +1068,8 @@ $ x = 1 $
         }
 
         $invalidCases = @(
+            @{ Name = 'math-spacing-length'; Options = 'cjk-math-spacing: 0.25em,'; Content = ''; Expected = 'cjk-math-spacing' },
+            @{ Name = 'math-spacing-none'; Options = 'cjk-math-spacing: none,'; Content = ''; Expected = 'cjk-math-spacing' },
             @{ Name = 'removed-figure-caption'; Options = ''; Content = '#thesis-figure([甲], caption: [旧图题])'; Expected = '请改用 title' },
             @{ Name = 'empty-algorithm'; Options = ''; Content = '#algorithm([空], ())'; Expected = '至少需要一行' },
             @{ Name = 'invalid-algorithm-row'; Options = ''; Content = '#algorithm([缺少语句], ((1,),))'; Expected = '层级, 语句' },

@@ -15,6 +15,7 @@
   author-en: "",
   supervisor-en: "",
   fonts: (:),
+  cjk-math-spacing: true,
   twoside: true,
   anonymous: false,
   include-cover: true,
@@ -24,6 +25,7 @@
   body,
 ) = {
   assert(type(anonymous) == bool, message: "anonymous 必须是 true 或 false。")
+  assert(type(cjk-math-spacing) == bool, message: "cjk-math-spacing 必须是 true 或 false。")
   let info = if anonymous {
     (title: title, title-en: title-en)
   } else {
@@ -58,6 +60,7 @@
   let config = (
     info: info,
     fonts: make-fonts(fonts),
+    cjk-math-spacing: cjk-math-spacing,
     twoside: twoside,
     anonymous: anonymous,
     include-cover: include-cover and not anonymous,

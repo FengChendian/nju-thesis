@@ -44,7 +44,7 @@
       prev = parts.last(default: none)
     }
     // 单行公式使用 par，后续说明段总有缩进。可分页的多行公式使用 block。
-    if prev != none and prev.func() == math.equation and prev.block {
+    if prev != none and prev.func() == math.equation and prev.at("block", default: false) {
       parts.push(if multiline-equation(prev) { noindent } else { context h(-par.first-line-indent.amount) })
     } else if (prev == none or prev.func() in (heading, figure, block, pagebreak, table, par)
       or (prev.func() == raw and prev.block)) {
